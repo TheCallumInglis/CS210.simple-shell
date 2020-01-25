@@ -1,8 +1,16 @@
-//
-// Created by cinglis on 25/01/2020.
-//
+#define PROMPT "> " /* Prompt shown to the user */
+#define MAX_COMMAND_LENGTH 514 /* Taken from the specification. Maximum length (in terms of characters) of any command. + 2 characters to account for \n and EOF when using fgets [514] */
+#define T_MAX 99 /* Maximum number of tokens that can be stored per command */
+#define DELIMITERS " \t|><&;\n" /* Tokens as taken from the spec, addition of \n as well */
 
-#ifndef SIMPLESHELL_MAIN_H
-#define SIMPLESHELL_MAIN_H
+/* Clear the input buffer */
+void clearBuffer(char command[]);
 
-#endif //SIMPLESHELL_MAIN_H
+/* Parse user input, returning number of tokens generated */
+int parseInput(char command[], int tIndex, char *tokens[]);
+
+/* Display each of the tokens entered by the user */
+void displayTokens(int tIndex, char *tokens[]);
+
+/* Handle each of the tokens (Commands) entered by the user */
+void processCommand(int n, char *tokens[]);

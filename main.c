@@ -1,13 +1,13 @@
 /*
     CS210 - Semester 2 - Simple Shell
-    @author Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler
+    Authors: Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler
 
     Assumptions:
         - Each command (line) is at most 512 characters long (As per the spec)
-        - There is a maximum number of tokens that can be used in an input, as the array of tIndexsed commands is static in size. This is set to 100 tokens.
+        - There is a maximum number of tokens that can be used in an input, as the array of tIndex commands is static in size. This is set to 100 tokens.
 
     Important Info:
-        - Ctrl+D will invoke EOF, EOF will be interpereted as NULL when using fgets(). Therefore to detect Ctrl+D we must check if fgets() == NULL
+        - Ctrl+D will invoke EOF, EOF will be interpreted as NULL when using fgets(). Therefore to detect Ctrl+D we must check if fgets() == NULL
             It is also worth noting that if Ctrl+D is pressed twice mid-line, then the input stream will be closed without a \n character at the end,
             so we must check for this case, and if required exit the program
 
@@ -20,98 +20,135 @@
 
 #include "main.h"
 
-int main(int argc, char const *argv[]) {
+void main(int argc, char const *argv[]) {
 
-    // Input Buffer
-    const int MAX_COMMAND_LENGTH = 512 + 2; // Taken from the specification. Maximum length (in terms of characters) of any command. + 2 chracters to account for \n and EOF when using fgets
-    char command[MAX_COMMAND_LENGTH]; // Command as entered by the user
-
-    // Input Tokens
+    char command[MAX_COMMAND_LENGTH]; // Input Buffer, command as entered by the user
     int tIndex; // Token Index
-    int T_MAX = 99; // Maximum number of tokens that can be stored
     char *tokens[T_MAX]; // Array of input tokens (Individual commands)
 
-    char *delimiters = " \t|><&;"; // Tokens as taken from the spec
-
-
     for (;;) {
-        printf("> "); // Display Prompt
+        printf(PROMPT); // Display Prompt
 
         // Read user input
         if (fgets(command, MAX_COMMAND_LENGTH, stdin) != NULL) {
-
             /*
-                Ensure the command entered does not exceed the maximum character length, as defined in MAX_COMMAND_LENGTH
-                Normally, fgets will append \n character at end of input, if this is missing, then the input was too long
-                so we alert the user then clear the input buffer and go around again.
-
-                Also handle the Ctrl+D mid-line. If Ctrl+D is pressed mid line (Twice), then the input buffer will not
-                  contain the \n at the end
-            */
-            if (command[strlen(command)-1] != '\n' && strlen(command) > MAX_COMMAND_LENGTH) { // \n missing, therefore command too long
-
-                printf("\n%li\nInput too long. The maximum command length is %i, please try again.\n", strlen(command), MAX_COMMAND_LENGTH - 2);
-
-                // Clear the input buffer so that on the next read the stream is clear
-                while (command[strlen(command)-1] != '\n') {
-                    if (fgets(command,MAX_COMMAND_LENGTH,stdin) != NULL) { // Keep reading the input stream until we find the \n character indicating end of line
-                        break;
-                    }
-                }
-
+             * Ensure the command entered does not exceed the maximum character length, as defined in MAX_COMMAND_LENGTH
+             * Normally, fgets will append \n character at end of input, if this is missing, then the input was too long
+             * so we alert the user then clear the input buffer and go around again.
+             *
+             * Also handle the Ctrl+D mid-line. If Ctrl+D is pressed mid line (Twice), then the input buffer will not
+             * contain the \n at the end
+             */
+            if (command[strlen(command)-1] != '\n' && strlen(command) > MAX_COMMAND_LENGTH - 2) {
+                printf("Input too long. The maximum command length is %i, please try again.\n\n", MAX_COMMAND_LENGTH - 2);
+                clearBuffer(command); /* Clear the input buffer before we ask for the next input */
                 continue; // Can't execute this command, so we will start again
 
-            } else if (command[strlen(command)-1] != '\n') { // \n is missing, but the line is of a valid length, that means Ctrl+D has been pressed, exit
+            /* \n is missing, but the line is of a valid length, that means Ctrl+D has been pressed, exit */
+            } else if (command[strlen(command)-1] != '\n') {
                 printf("\n");
                 exit(0);
             }
 
+            /* Parse user input */
+            tIndex = parseInput(command, tIndex, tokens);
 
-            /*
-                Parse user input
-                Break the command into seperate parts (tokens) based on the delimiters.
-                From the specification, the delimieters are set as:  \t | > < & ; [white space]
-                Store each part in tokens array, with tIndex being the index
-                Include checks to ensure that we have enough space to store all the tokens, based on T_MAX
-            */
-            strtok(command, "\n"); // Remove trailing \n generated by fgets
-
-            tIndex = 0; // Initialise token index
-            tokens[tIndex] = strtok(command, delimiters); // Take the first token from input
-
-            while(tokens[tIndex] != NULL) { // The last token will be NULL, keep reading tokens until we get to the last one
-                tIndex++; // Increment number of tokens
-
-                // There are now more tokens than we have space for
-                if (tIndex > T_MAX) {
-                    printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n", T_MAX + 1);
-                    continue;
-                }
-
-                tokens[tIndex] = strtok(NULL, delimiters); // Take next token from the input and add to tokens array
-            }
-
-
-            // Ensure at least one token entered, if not, loop around again
+            /* Ensure at least one token entered, if not, loop around again */
             if (tIndex == 0)
                 continue;
 
-            // Display each token, surrounded by "", as per "Stage 1: Testing" in the spec
-            for (int i = 0; i < tIndex; i++)
-                printf("  \"%s\"\n", tokens[i]);
+            /* Display each token */
+            displayTokens(tIndex, tokens);
 
-            // Decide what to do with the users' input
-            for (int i = 0; i < tIndex; i++)
-                if (strcmp(tokens[i], "exit") == 0)
-                    exit(0);
+            /* Process each of the tokens entered by the user */
+            processCommand(tIndex, tokens);
 
-
-            // EOF, End program. Also handles Ctrl+D
+        /* EOF, End program. Also handles Ctrl+D */
         } else {
             printf("\n");
             exit(0);
         }
 
     }
-    return 0;
 }
+
+/*
+ * Function clearBuffer
+ * --------------------
+ * Clears the input buffer so that on the next read the stream is clear
+ * While there's still characters to read, indicated by command not containing \n as it's last character,
+ * read the next chunk of input.
+ * Only stop when we see a \n at the end of command, or fgets returns null on the input stream
+ *
+ * command[]: the users original input
+ */
+void clearBuffer(char command[]) {
+    while (command[strlen(command)-1] != '\n')
+        if (fgets(command,MAX_COMMAND_LENGTH,stdin) == NULL)
+            break;
+}
+
+/*
+ * Function parseInput
+ * -------------------
+ * Takes the command entered by the user and splits it up, based on DELIMITERS into individual commands, stored in
+ * *tokens[].
+ * We also perform a check to see if we've exceeded the size of the tokens array, if we have, then display a message to
+ * the user and stop parsing any more commands. The program will continue, however it will only consider the first T_MAX
+ * tokens that the user entered
+ *
+ * command[]: the users original input
+ * tIndex: Number of tokens (commands) entered
+ * *tokens[]: Array of tokens (commands) entered by the user, to be filled by this function
+ *
+ * returns: the number of tokens entered by the user
+ *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
+ */
+int parseInput(char command[], int tIndex, char *tokens[]) {
+    tIndex = 0; // Initialise token index
+    tokens[tIndex] = strtok(command, DELIMITERS); // Take the first token from input
+
+    while(tokens[tIndex] != NULL) { // The last token will be NULL, keep reading tokens until we get to the last one
+        tIndex++; // Increment number of tokens
+
+        // There are now more tokens than we have space for
+        if (tIndex > T_MAX) {
+            printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n", T_MAX + 1);
+            continue;
+        }
+
+        tokens[tIndex] = strtok(NULL, DELIMITERS); // Take next token from the input and add to tokens array
+    }
+    return tIndex;
+}
+
+/*
+ * Function displayTokens
+ * ----------------------
+ * Display each token, surrounded by "", as per "Stage 1: Testing" in the spec
+ *
+ * tIndex:Number of tokens (commands) entered
+ * *tokens[]: Array of tokens (commands) entered by the user
+ */
+void displayTokens(int tIndex, char *tokens[]) {
+    for (int i = 0; i < tIndex; i++)
+        printf("  \"%s\"\n", tokens[i]);
+}
+
+/*
+ * Function: processCommand
+ * ------------------------
+ * Loops though all tokens (commands) entered by the user
+ * Decides what action is to be taken for each command, then performs that action. e.g. exit
+ *
+ * n: Number of tokens (commands) entered
+ * *tokens[]: Array of tokens (commands) entered by the user
+ */
+void processCommand(int n, char *tokens[]) {
+    for (int i = 0; i < n; i++) {
+        if (strcmp(tokens[i], "exit") == 0) {
+            exit(0);
+        }
+    }
+}
+
