@@ -20,6 +20,8 @@
 
 #include "main.h"
 
+// Hello
+
 void main(int argc, char const *argv[]) {
 
     char command[MAX_COMMAND_LENGTH]; // Input Buffer, command as entered by the user
