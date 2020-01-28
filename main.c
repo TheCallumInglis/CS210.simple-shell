@@ -4,7 +4,7 @@
 
     Assumptions:
         - Each command (line) is at most 512 characters long (As per the spec)
-        - There is a maximum number of tokens that can be used in an input, as the array of tIndex commands is static in size. This is set to 100 tokens.
+        - There is a maximum number of tokens that can be used in an input, as the array of tIndex commands is static in size. This is set to 50 tokens (As per the spec)
 
     Important Info:
         - Ctrl+D will invoke EOF, EOF will be interpreted as NULL when using fgets(). Therefore to detect Ctrl+D we must check if fgets() == NULL
@@ -18,6 +18,10 @@
 #include <string.h>
 #include <stdlib.h>
 
+#include <sys/types.h> /* Forking */
+#include <sys/wait.h> /* Forking */
+#include <unistd.h> /* Forking */
+
 #include "main.h"
 
 void main(int argc, char const *argv[]) {
@@ -25,8 +29,6 @@ void main(int argc, char const *argv[]) {
     char command[MAX_COMMAND_LENGTH]; // Input Buffer, command as entered by the user
     int tIndex; // Token Index
     char *tokens[T_MAX]; // Array of input tokens (Individual commands)
-
-    pid_t pid; // Process ID
 
     for (;;) {
         printf(PROMPT); // Display Prompt
@@ -60,27 +62,10 @@ void main(int argc, char const *argv[]) {
                 continue;
 
             /* Display each token */
-            displayTokens(tIndex, tokens);
+            // displayTokens(tIndex, tokens);
 
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens);
-
-            /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
-            pid = fork();
-
-            if (pid < 0) { /* Something has went wrong with the new process */
-                printf("[ERROR] Error spawning child process...");
-                continue;
-
-            } else if (pid == 0) { /* Child process */
-                execlp("/bin/ls", "ls", NULL); /* Path to file to be executed, arguments (With NULL terminator) */
-
-            } else { /* Parent Process */
-                wait(NULL) /* Wait until child process finished */
-                printf("\nComplete");
-            }
-
-            return 0;
 
         /* EOF, End program. Also handles Ctrl+D */
         } else {
@@ -160,14 +145,38 @@ void displayTokens(int tIndex, char *tokens[]) {
  * Loops though all tokens (commands) entered by the user
  * Decides what action is to be taken for each command, then performs that action. e.g. exit
  *
+ * If command not defined by us here, then we will fork and execute it as a system command
+ *
  * n: Number of tokens (commands) entered
  * *tokens[]: Array of tokens (commands) entered by the user
  */
 void processCommand(int n, char *tokens[]) {
-    for (int i = 0; i < n; i++) {
+//    for (int i = 0; i < n; i++) {
+        int i = 0;
         if (strcmp(tokens[i], "exit") == 0) {
             exit(0);
+
+        } else {
+            /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
+            id_t pid = fork(); // Process ID
+
+            if (pid < 0) { /* Something has went wrong with the new process */
+                printf("[ERROR] Error spawning child process...");
+//                continue;
+
+            } else if (pid == 0) { /* Child process */
+                int result = execvp(tokens[0], tokens); // Returns -1 on error
+
+                if (result == -1) {
+                    printf("[ERROR] That command was not found: %s\n", tokens[0]);
+                }
+
+                exit(0); /* Return to parent */
+
+            } else { /* Parent Process */
+                wait(NULL); /* Wait for child process to finish */
+            }
         }
-    }
+//    }
 }
 
