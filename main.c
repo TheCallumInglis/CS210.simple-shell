@@ -1,4 +1,4 @@
-/*
+ /*
     CS210 - Semester 2 - Simple Shell
     Authors: Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler
 
@@ -25,6 +25,8 @@ void main(int argc, char const *argv[]) {
     char command[MAX_COMMAND_LENGTH]; // Input Buffer, command as entered by the user
     int tIndex; // Token Index
     char *tokens[T_MAX]; // Array of input tokens (Individual commands)
+
+    pid_t pid; // Process ID
 
     for (;;) {
         printf(PROMPT); // Display Prompt
@@ -62,6 +64,23 @@ void main(int argc, char const *argv[]) {
 
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens);
+
+            /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
+            pid = fork();
+
+            if (pid < 0) { /* Something has went wrong with the new process */
+                printf("[ERROR] Error spawning child process...");
+                continue;
+
+            } else if (pid == 0) { /* Child process */
+                execlp("/bin/ls", "ls", NULL); /* Path to file to be executed, arguments (With NULL terminator) */
+
+            } else { /* Parent Process */
+                wait(NULL) /* Wait until child process finished */
+                printf("\nComplete");
+            }
+
+            return 0;
 
         /* EOF, End program. Also handles Ctrl+D */
         } else {
