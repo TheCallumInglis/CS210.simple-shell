@@ -39,7 +39,8 @@ int main(int argc, char const *argv[]) {
 
     for (;;) {
         /* Display a prompt to the user, including the current working directory */
-        printf("%s%s", printCwd(), PROMPT);
+        char cwd[MAX_PATH];
+        printf("%s%s", getcwd(cwd, MAX_PATH), PROMPT);
 
         // Read user input
         if (fgets(command, MAX_COMMAND_LENGTH, stdin) != NULL) {
@@ -235,7 +236,7 @@ void processCommand(int n, char *tokens[]) {
  void setPath(char *newPath){
 
      /* Check if path exists on system */
-     if( access( newPath, R_OK ) == -1 ) {
+     if(access(newPath, R_OK) == -1 ) {
          printf("Path %s doesn't exist\n", newPath);
          return;
      }
@@ -251,7 +252,6 @@ void processCommand(int n, char *tokens[]) {
          printf("[ERROR] %s already exists in PATH\n", newPath);
          return;
      }
-
 
      /* Buffer to store the new path */
      char pathBuffer[strlen(getPath()) + strlen(newPath) + 100];
@@ -291,19 +291,40 @@ void processCommand(int n, char *tokens[]) {
      if (filepath == NULL) {
          chdir(originalHOME);
 
+     /* User has typed in a directory that is relative to their home directory, such as "cd ~/Documents"
+      * Decide if we should go to their home directory (e.g. either "~" or "~/")
+      * or if we should go to a directory in their home directory, such as "~/Documents"
+      * Remove the leading tilda, then construct an absolute path for the new directory OriginalHOME/Documents (in this
+      * example) and then return a recursive call to the cd function. This way we avoid repeating the same code to
+      * actually change the directory!
+      */
+     } else if (filepath[0] == '~') {
+         /* user has typed "cd ~/", go to their home directory */
+         if (strcmp(filepath, "~/") == 0 || strcmp(filepath, "~") == 0) {
+             return cd(NULL);
+         }
+
+         /* Remove the tilda (~) from the filepath by changing pointer */
+         filepath = &filepath[1];
+
+         /* We will concatenate the users' home dir and new filepath */
+         char *home = malloc(sizeof(originalHOME) + sizeof(filepath));
+
+         strcpy(home, originalHOME); // Copy the users' home directory
+         strcat(home, filepath); // Concatenate the target directory relative to home directory
+
+         return cd(home); // Return recursive call to go to this directory
+
+     /* Change to this directory */
      } else {
          /* Try to open the path passed in by the user */
-         opendir(filepath);
-
-         /* Error trying to open this filepath */
-         if (ENOENT == errno) {
+         if (opendir(filepath) == NULL) { // Failed to open, display error from errno and return
              perror("Error");
              return;
-
-         } else {
-             /* Navigate to the path */
-             chdir(filepath);
          }
+
+         /* Navigate to the path */
+         chdir(filepath);
      }
  }
 
