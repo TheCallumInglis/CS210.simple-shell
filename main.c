@@ -12,6 +12,8 @@
             so we must check for this case, and if required exit the program
 
     Stage 1 - Prompt user, and read and parse user input, exit shell and initialise the working directory (10 Marks)
+    Stage 2 - Executing external commands
+    Stage 3 - Setting the current directory to Home, and getting and setting the path
 */
 
 #include <stdio.h>
@@ -26,13 +28,13 @@
 
 #include "main.h"
 
-void main(int argc, char const *argv[]) {
+int main(int argc, char const *argv[]) {
 
     char command[MAX_COMMAND_LENGTH]; // Input Buffer, command as entered by the user
     int tIndex; // Token Index
     char *tokens[T_MAX]; // Array of input tokens (Individual commands)
 
-    startShell();
+    startShell(); // Initialise shell
 
     for (;;) {
         printf(PROMPT); // Display Prompt
@@ -66,7 +68,7 @@ void main(int argc, char const *argv[]) {
                 continue;
 
             /* Display each token */
-            // displayTokens(tIndex, tokens);
+            // displayTokens(tIndex, tokens); // Debug
 
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens);
@@ -76,7 +78,6 @@ void main(int argc, char const *argv[]) {
             printf("\n");
             closeShell();
         }
-
     }
 }
 
@@ -206,12 +207,11 @@ void processCommand(int n, char *tokens[]) {
  * Function: startShell
  * ------------------------
  * Handles startup processes for the shell:
- *  - Stores the PATH variable
+ *  - Stores the PATH variable at program startup
  *  - Stores the HOME variable
  *  - Displays a welcome message
  */
  void startShell() {
-
      originalPATH = getenv("PATH");
      originalHOME = getenv("HOME");
 
@@ -222,26 +222,53 @@ void processCommand(int n, char *tokens[]) {
  }
 
  /*
-  * WRITE COMMENT
-  * @TODO Tokensize path by :, check if new path is already in list, if not then add it, else alert user
+  * Function setPath
+  * ----------------
+  * Adds a directory to the system PATH
+  * Checks that the directory does not already exist in path, if it does then the directory is not added
+  *
+  * *newPath: Char pointer for the new directory to be added to the path
   */
  void setPath(char *newPath){
-     printf("OG PATH: %s\n",  getenv("PATH"));
+//     printf("OG PATH: %s\n",  getenv("PATH")); // Debug
 
-     char new[strlen(getPath()) + strlen(newPath) + 100];
+     /* Check if path exists on system */
+     if( access( newPath, R_OK ) == -1 ) {
+         printf("Path %s doesn't exist\n", newPath);
+         return;
+     }
 
-     strcpy(new, getenv("PATH"));
-     strcat(new, ":");
-     strcat(new, newPath);
+     /* Remove / from end of path if exists */
+     if (newPath[strlen(newPath)-1] == '/') {
+         newPath[strlen(newPath)-1] = 0;
+     }
 
-     setenv("PATH", new, 1);
+     /* Check if the new path already exists in path - Returns NULL if not found, otherwise pointer to substring */
+     // @TODO If /home/cinglis is in the PATH, we need to allow /home to be added as well - Currently this doesn't work!
+     if(strstr(getPath(), newPath) != NULL) {
+         printf("[ERROR] %s already exists in PATH\n", newPath);
+         return;
+     }
 
-     printf("NU PATH: %s\n",  getenv("PATH"));
+
+     /* Buffer to store the new path */
+     char pathBuffer[strlen(getPath()) + strlen(newPath) + 100];
+
+     /* Concatenate the new path onto the PATH variable */
+     strcpy(pathBuffer, getenv("PATH"));
+     strcat(pathBuffer, ":");
+     strcat(pathBuffer, newPath);
+
+     /* Set the new PATH Variable */
+     setenv("PATH", pathBuffer, 1);
+
+     /* Display the new PATH */
+     printf("Path has been updated to: %s\n",  getenv("PATH")); // Debug
  }
 
  /* Function getPath
   * ----------------
-  * Return the current path
+  * Return the current environmental path
   */
  char *getPath() {
      return getenv("PATH");
@@ -273,12 +300,12 @@ void processCommand(int n, char *tokens[]) {
 /*
  * Function closeShell
  * ----------------------
- * Restore path by changing to original value saved in startShell()
+ * Restore original PATH, this was stored in the startShell() function
  * Display closing message to user
+ * Exit program
  */
 void closeShell(){
     setenv("PATH", originalPATH, 1); /* Restore the original path */
-
     printf("Exiting shell...\n"); /* Closing message */
     exit(0); /* End program */
 }
