@@ -29,7 +29,6 @@
 
 #include <ctype.h> /* isDigit */
 
-#include "contants.h"
 #include "main.h"
 
 int main(int argc, char const *argv[]) {
@@ -80,16 +79,29 @@ int main(int argc, char const *argv[]) {
              */
             if (r >= 0) {
                 strcpy(command, history[r]);
+                if (strtok(history[r], "\n") != NULL) {
+                    printf("%s\n", strtok(history[r], "\n"));
+                } else {
+                    printf("[ERROR] Invalid history call. Please use \"history\" to view commands currently saved in shell history\n");
+                    continue;
+                }
+
+            /* Invalid format, an error will have been displayed by isHistory function already */
+            } else if (r == -2) {
+                continue;
 
             /* Otherwise just treat it as a normal command
              * Add this command to the history.
              * Take a copy of the command as entered by the user so we have an un-edited/un-tampered version to store
              * and increment the number of commands stored
-             * @todo Should be be storing an empty command in the history? Normal Unix doesn't do it
              */
             } else {
+                /* Command empty, don't continue */
+                if (strtok(command, "\n") == NULL) {
+                    continue;
+                }
                 strcpy(history[hIndex], command);
-                hIndex = (hIndex + 1) % (MAX_HISTORY + 1); // Increment index for the next command
+                hIndex = (hIndex + 1) % (MAX_HISTORY); // Increment index for the next command
             }
 
 
@@ -104,7 +116,7 @@ int main(int argc, char const *argv[]) {
             // displayTokens(tIndex, tokens); // Testing for stage 1
 
             /* Process each of the tokens entered by the user */
-            processCommand(tIndex, tokens);
+            processCommand(tIndex, tokens, history, hIndex);
 
         /* EOF, End program. Also handles Ctrl+D */
         } else {
@@ -157,7 +169,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
         // There are now more tokens than we have space for
         if (tIndex > T_MAX) {
             printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n", T_MAX + 1);
-            continue;
+            break;
         }
 
         tokens[tIndex] = strtok(NULL, DELIMITERS); // Take next token from the input and add to tokens array
@@ -189,7 +201,7 @@ void displayTokens(int tIndex, char *tokens[]) {
  * n: Number of tokens (commands) entered
  * *tokens[]: Array of tokens (commands) entered by the user
  */
- void processCommand(int n, char *tokens[]) {
+ void processCommand(int n, char *tokens[], char history[][MAX_COMMAND_LENGTH], int hIndex) {
 
         if (strcmp(tokens[0], "exit") == 0) {
             closeShell();
@@ -204,7 +216,7 @@ void displayTokens(int tIndex, char *tokens[]) {
             cd(tokens[1]);
 
         } else if (strcmp(tokens[0], "history") == 0) {
-            printf("Coming Soon!\n");
+            dispHistory(hIndex, history);
 
         } else {
             /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
@@ -436,22 +448,46 @@ int isHistory(char *command, int hIndex) {
                     minus += strtol(c, &c, 10); // Add on the most recent number found
 
                 } else {
-                    printf("[ERROR] That command was not found: %s. "
-                           "It looks as though you've tried to enter an invalid number", command);
+                    printf("[ERROR] That command was not found: %s"
+                           "  It looks as though you've tried to enter an invalid number", command);
                     return -2;
                 }
 
                 c++; // Move onto next character
             }
 
-            return (hIndex - minus) % MAX_HISTORY;;
+            return (hIndex - minus) % MAX_HISTORY;
 
         } else if (strlen(command) > 2){ // !<no>
-            printf("!<no>\n");
+            char *c = &command[1]; // Take off the first 2 characters of command (!-)
+            int minus = 0; // Number of steps back to take
+
+            /* Go through rest of !- command and store all of the numbers */
+            while (*c) {
+                if (isdigit(*c)) {
+                    minus = minus * 10; // Move all digits left 1 place, i.e. make 1 into 10
+                    minus += strtol(c, &c, 10); // Add on the most recent number found
+
+                } else {
+                    printf("[ERROR] That command was not found: %s"
+                           "  It looks as though you've tried to enter an invalid number\n", command);
+                    return -2;
+                }
+
+                c++; // Move onto next character
+            }
+
+            if (minus >= 0 && minus <= MAX_HISTORY) {
+                return minus;
+            } else {
+                printf("[ERROR] That command was not found: %s"
+                       "  Please enter a number between 0 and %d\n", command, MAX_HISTORY);
+                return -2;
+            }
 
         } else { // Invalid
             printf("[ERROR] That command was not found: %s"
-                   "Perhaps you meant to pass in a history number? e.g. !<no>\n", command);
+                   "  Perhaps you meant to pass in a history number? e.g. !<no>\n", command);
             return -2;
         }
 
@@ -459,5 +495,33 @@ int isHistory(char *command, int hIndex) {
 
     } else {
         return -1;
+    }
+}
+
+/* Function DisplayHistory
+ * -----------------------
+ * Display the last MAX_HISTORY commands that the user has entered, along with their reference number
+ * The user can then enter !<num> where <num> in the reference number to re-run the command
+ *
+ * hIndex: The index of the next command in history array
+ * history[][]: The array of previous commands entered by the user
+ */
+void dispHistory(int hIndex, char history[][MAX_COMMAND_LENGTH]) {
+    printf(" = Command History =\n");
+
+    int start = hIndex; // hIndex points to the next element in the array
+    int c = 0; // Count the number of tokens that we have displayed
+
+    while (c < MAX_HISTORY) { // Stop when we have displayed the max number of items that could be in history
+        /* If there is a command, then display it */
+        if (strtok(history[start], "\n") != NULL) {
+            printf(" \\ [%i]: %s\n", start, strtok(history[start], "\n"));
+        }
+
+        /* Increment the index we are now looking at
+         * Increment the number of commands checked
+         */
+        start = (start + 1) % MAX_HISTORY;
+        c++;
     }
 }
