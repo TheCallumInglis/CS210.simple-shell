@@ -336,6 +336,10 @@ void processCommand(int n, char *tokens[]) {
 
          return cd(home); // Return recursive call to go to this directory
 
+     /* Handle the case of "cd .", which shouldn't do anything */
+     } else if (filepath[0] == '.' && strlen(filepath) == 1) {
+         return;
+
      /* Change to this directory */
      } else {
          /* Try to open the path passed in by the user */
