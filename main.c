@@ -30,6 +30,9 @@ void main(int argc, char const *argv[]) {
     int tIndex; // Token Index
     char *tokens[T_MAX]; // Array of input tokens (Individual commands)
 
+    printf("Welcome to Simple Shell\n"
+           "=======================\n");
+
     for (;;) {
         printf(PROMPT); // Display Prompt
 
