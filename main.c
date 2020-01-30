@@ -30,8 +30,7 @@ void main(int argc, char const *argv[]) {
     int tIndex; // Token Index
     char *tokens[T_MAX]; // Array of input tokens (Individual commands)
 
-    printf("Welcome to Simple Shell\n"
-           "=======================\n");
+    startShell();
 
     for (;;) {
         printf(PROMPT); // Display Prompt
@@ -191,6 +190,24 @@ void processCommand(int n, char *tokens[]) {
             }
         }
 }
+
+/*
+ * Function: startShell
+ * ------------------------
+ * Handles startup processes for the shell:
+ *  - Stores the PATH variable
+ *  - Stores the HOME variable
+ *  - Displays a welcome message
+ */
+ void startShell() {
+
+     originalPATH = getenv("PATH");
+     originalHOME = getenv("HOME");
+
+     printf("Welcome to Simple Shell\n"
+            "=======================\n");
+
+ }
 
 /*
  * Function closeShell
