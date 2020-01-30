@@ -14,3 +14,6 @@ void displayTokens(int tIndex, char *tokens[]);
 
 /* Handle each of the tokens (Commands) entered by the user */
 void processCommand(int n, char *tokens[]);
+
+/* Exit the program */
+void closeShell ();

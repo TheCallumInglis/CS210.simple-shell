@@ -54,7 +54,7 @@ void main(int argc, char const *argv[]) {
             /* \n is missing, but the line is of a valid length, that means Ctrl+D has been pressed, exit */
             } else if (command[strlen(command)-1] != '\n') {
                 printf("\n");
-                exit(0);
+                closeShell();
             }
 
             /* Parse user input */
@@ -73,7 +73,7 @@ void main(int argc, char const *argv[]) {
         /* EOF, End program. Also handles Ctrl+D */
         } else {
             printf("\n");
-            exit(0);
+            closeShell();
         }
 
     }
@@ -156,7 +156,7 @@ void displayTokens(int tIndex, char *tokens[]) {
 void processCommand(int n, char *tokens[]) {
         int i = 0;
         if (strcmp(tokens[i], "exit") == 0) {
-            exit(0);
+            closeShell();
 
         } else {
             /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
@@ -192,3 +192,18 @@ void processCommand(int n, char *tokens[]) {
         }
 }
 
+/*
+ * Function closeShell
+ * ----------------------
+ * Restore path by changing to original value saved in startShell()
+ * Display closing message to user
+ */
+void closeShell(){
+    char *OriginalPATH = getenv("PATH");
+    putenv(OriginalPATH);
+    //setenv(OriginalPATH);
+    printf("PATH: %s\n", OriginalPATH); /* Printing the restored path */
+
+    printf("Exiting shell...\n"); /* Closing message */
+    exit(0); /* End program */
+}
