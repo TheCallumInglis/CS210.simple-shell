@@ -30,3 +30,5 @@ void setPath(char *newPath);
 
 /* Return the current PATH */
 char *getPath();
+
+void cd(char *filepath);
