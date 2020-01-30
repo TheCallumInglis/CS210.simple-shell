@@ -27,6 +27,8 @@
 #include <dirent.h> /* CD Directory */
 #include <errno.h> /* CD Directory */
 
+#include <ctype.h> /* isDigit */
+
 #include "contants.h"
 #include "main.h"
 
@@ -35,6 +37,10 @@ int main(int argc, char const *argv[]) {
     char command[MAX_COMMAND_LENGTH]; // Input Buffer, command as entered by the user
     int tIndex; // Token Index
     char *tokens[T_MAX]; // Array of input tokens (Individual commands)
+
+    char history[MAX_HISTORY][MAX_COMMAND_LENGTH]; // Array to store last 20 commands
+    int hIndex = 0; // Index of next command in history
+    int cInHistory = 0; // Number of commands in history
 
     startShell(); // Initialise shell
 
@@ -63,6 +69,29 @@ int main(int argc, char const *argv[]) {
                 printf("\n");
                 closeShell();
             }
+
+            /* Is this a history command, i.e. !<no>, !!, !-<no> ? */
+            int r = isHistory(command, hIndex);
+
+            /* isHistory returns >= 0 then history invocation, returns the index of the command to be re-run
+             * this index relates to the history[] array.
+             * copy whatever is in history[r] into command, and then carry on as normal, but instead of processing what
+             * the user entered, run the history call instead.
+             */
+            if (r >= 0) {
+                strcpy(command, history[r]);
+
+            /* Otherwise just treat it as a normal command
+             * Add this command to the history.
+             * Take a copy of the command as entered by the user so we have an un-edited/un-tampered version to store
+             * and increment the number of commands stored
+             * @todo Should be be storing an empty command in the history? Normal Unix doesn't do it
+             */
+            } else {
+                strcpy(history[hIndex], command);
+                hIndex = (hIndex + 1) % (MAX_HISTORY + 1); // Increment index for the next command
+            }
+
 
             /* Parse user input */
             tIndex = parseInput(command, tIndex, tokens);
@@ -160,7 +189,7 @@ void displayTokens(int tIndex, char *tokens[]) {
  * n: Number of tokens (commands) entered
  * *tokens[]: Array of tokens (commands) entered by the user
  */
-void processCommand(int n, char *tokens[]) {
+ void processCommand(int n, char *tokens[]) {
 
         if (strcmp(tokens[0], "exit") == 0) {
             closeShell();
@@ -173,6 +202,9 @@ void processCommand(int n, char *tokens[]) {
 
         } else if (strcmp(tokens[0], "cd") == 0) {
             cd(tokens[1]);
+
+        } else if (strcmp(tokens[0], "history") == 0) {
+            printf("Coming Soon!\n");
 
         } else {
             /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
@@ -374,4 +406,58 @@ void closeShell(){
     setenv("PATH", originalPATH, 1); /* Restore the original path */
     printf("Exiting shell...\n"); /* Closing message */
     exit(0); /* End program */
+}
+
+/* Function isHistory
+ * ------------------
+ * Is the command that was just entered a history command?
+ *
+ * Return:   -1 = Not a history invocation
+ *           -2 = Invalid command
+ *
+ *           Otherwise returns the index of the command to be run, i.e. 0-19
+ *
+ */
+int isHistory(char *command, int hIndex) {
+    if (command[0] == '!') {
+        int commandNum;
+
+        if (command[1] == '!') { // !!
+            commandNum = (hIndex - 1) % MAX_HISTORY;
+
+        } else if (command[1] == '-' && strlen(command) > 3) { // !-<no>
+            char *c = &command[2]; // Take off the first 2 characters of command (!-)
+            int minus = 0; // Number of steps back to take
+
+            /* Go through rest of !- command and store all of the numbers */
+            while (*c) {
+                if (isdigit(*c)) {
+                    minus = minus * 10; // Move all digits left 1 place, i.e. make 1 into 10
+                    minus += strtol(c, &c, 10); // Add on the most recent number found
+
+                } else {
+                    printf("[ERROR] That command was not found: %s. "
+                           "It looks as though you've tried to enter an invalid number", command);
+                    return -2;
+                }
+
+                c++; // Move onto next character
+            }
+
+            return (hIndex - minus) % MAX_HISTORY;;
+
+        } else if (strlen(command) > 2){ // !<no>
+            printf("!<no>\n");
+
+        } else { // Invalid
+            printf("[ERROR] That command was not found: %s"
+                   "Perhaps you meant to pass in a history number? e.g. !<no>\n", command);
+            return -2;
+        }
+
+        return commandNum; // Return the history command number
+
+    } else {
+        return -1;
+    }
 }

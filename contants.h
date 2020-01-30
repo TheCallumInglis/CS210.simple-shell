@@ -3,3 +3,4 @@
 #define T_MAX 49 /* Maximum number of tokens that can be stored per command, from the spec [50 when including 0] */
 #define DELIMITERS " \t|><&;\n" /* Tokens as taken from the spec, addition of \n as well */
 #define MAX_PATH 255 /* Max size of the CWD */
+#define MAX_HISTORY 19 /* Max number of commands to store in the history */

@@ -12,6 +12,7 @@ int parseInput(char command[], int tIndex, char *tokens[]);
 void displayTokens(int tIndex, char *tokens[]);
 
 /* Handle each of the tokens (Commands) entered by the user */
+//void processCommand(int n, char *tokens[]);
 void processCommand(int n, char *tokens[]);
 
 /* Handles startup processes for the shell */
@@ -31,3 +32,6 @@ char *printCwd();
 
 /* Close the Simple Shell and restore path */
 void closeShell();
+
+/* Return if the command was a history call */
+int isHistory(char *command, int hIndex);
