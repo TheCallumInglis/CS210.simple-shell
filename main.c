@@ -14,6 +14,7 @@
     Stage 1 - Prompt user, and read and parse user input, exit shell and initialise the working directory (10 Marks)
     Stage 2 - Executing external commands
     Stage 3 - Setting the current directory to Home, and getting and setting the path
+    Stage 4 - Allow users to change directory
 */
 
 #include <stdio.h>
@@ -69,7 +70,7 @@ int main(int argc, char const *argv[]) {
                 continue;
 
             /* Display each token */
-            // displayTokens(tIndex, tokens); // Debug for stage 1
+            // displayTokens(tIndex, tokens); // Testing for stage 1
 
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens);
@@ -206,17 +207,18 @@ void processCommand(int n, char *tokens[]) {
 
 /*
  * Function: startShell
- * ------------------------
+ * --------------------
  * Handles startup processes for the shell:
  *  - Stores the PATH variable at program startup
  *  - Stores the HOME variable
+ *  - Navigate to users' home directory
  *  - Displays a welcome message
  */
  void startShell() {
      originalPATH = getPath();
      originalHOME = getenv("HOME");
 
-     cd(originalHOME);
+     cd(NULL); // Navigate to users' home directory
 
      printf("Welcome to Simple Shell\n"
             "=======================\n");
