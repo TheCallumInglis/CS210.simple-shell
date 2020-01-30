@@ -13,3 +13,5 @@ Stage 2 Complete: Execute external commands
 Stage 3 Complete: Setting the current directory to Home, and getting and setting the path
 
 * Store the PATH and HOME environmental variables at startup
+
+Stage 4 Complete
