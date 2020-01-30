@@ -236,14 +236,14 @@ void processCommand(int n, char *tokens[]) {
   */
  void setPath(char *newPath){
 
-     /* Check if path exists on system, can we read from it? */
-     if(access(newPath, R_OK) == -1 ) {
+     /* Check if path exists on system (and doesn't begin with "."), can we read from it? */
+     if(access(newPath, R_OK) != 0 || newPath[0] == '.') {
          printf("[ERROR] Path \"%s\" doesn't exist, or you do not have read access.\n", newPath);
          return;
      }
 
      /* Remove / from end of path if it exists */
-     if (newPath[strlen(newPath)-1] == '/') {
+     if (newPath[strlen(newPath)-1] == '/' && strlen(newPath) > 1) {
          newPath[strlen(newPath)-1] = 0;
      }
 
