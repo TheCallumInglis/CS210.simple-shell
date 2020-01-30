@@ -27,6 +27,7 @@
 #include <dirent.h> /* CD Directory */
 #include <errno.h> /* CD Directory */
 
+#include "contants.h"
 #include "main.h"
 
 int main(int argc, char const *argv[]) {
@@ -235,34 +236,54 @@ void processCommand(int n, char *tokens[]) {
   */
  void setPath(char *newPath){
 
-     /* Check if path exists on system */
+     /* Check if path exists on system, can we read from it? */
      if(access(newPath, R_OK) == -1 ) {
-         printf("Path %s doesn't exist\n", newPath);
+         printf("[ERROR] Path \"%s\" doesn't exist, or you do not have read access.\n", newPath);
          return;
      }
 
-     /* Remove / from end of path if exists */
+     /* Remove / from end of path if it exists */
      if (newPath[strlen(newPath)-1] == '/') {
          newPath[strlen(newPath)-1] = 0;
      }
 
-     /* Check if the new path already exists in path - Returns NULL if not found, otherwise pointer to substring */
-     // @TODO If /home/cinglis is in the PATH, we need to allow /home to be added as well - Currently this doesn't work!
-     if(strstr(getPath(), newPath) != NULL) {
+     /* Check if the new path already exists in path.
+      * The idea here is to add a colon to either end of the PATH variable, i.e. :PATH:, and newPath, i.e. :newPath:
+      * and then check if :newPath: exists in :PATH:
+      * If it does exist, then tell user this is the case, otherwise add the new path
+      */
+
+     /* Allocate memory for the current PATH plus space for two characters ":" */
+     char *pathCompare = malloc(strlen(getPath()) + 2);
+     strcpy(pathCompare, ":");
+     strcat(pathCompare, getPath());
+     strcat(pathCompare, ":");
+
+     /* Allocate memory for the new PATH variable plus space for two characters ":" */
+     char *newPathCompare = malloc(strlen(newPath) + 2);
+     strcpy(newPathCompare, ":");
+     strcat(newPathCompare, newPath);
+     strcat(newPathCompare, ":");
+
+     /* Perform comparison, returns pointer if newPath found in PATH */
+     if(strstr(pathCompare, newPathCompare) != NULL) {
          printf("[ERROR] %s already exists in PATH\n", newPath);
          return;
      }
 
-     /* Buffer to store the new path */
-     char pathBuffer[strlen(getPath()) + strlen(newPath) + 100];
+     /* Append newPath to the current PATH, the result should be "PATH:newPath"
+      * We need a buffer with enough space to store this, copy & concatenate the PATH, :, and newPath together
+      * then set the new path using setenv.
+      */
+     char *buffer = malloc(strlen(getPath() + strlen(newPath) + 1));
 
      /* Concatenate the new path onto the PATH variable */
-     strcpy(pathBuffer, getPath());
-     strcat(pathBuffer, ":");
-     strcat(pathBuffer, newPath);
+     strcpy(buffer, getPath());
+     strcat(buffer, ":");
+     strcat(buffer, newPath);
 
      /* Set the new PATH Variable */
-     setenv("PATH", pathBuffer, 1);
+     setenv("PATH", buffer, 1);
 
      /* Display the new PATH */
      printf("Path has been updated to: %s\n",  getPath()); // Debug

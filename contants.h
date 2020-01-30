@@ -1,0 +1,5 @@
+#define PROMPT "> " /* Prompt shown to the user */
+#define MAX_COMMAND_LENGTH 514 /* Taken from the specification. Maximum length (in terms of characters) of any command. + 2 characters to account for \n and EOF when using fgets [514] */
+#define T_MAX 49 /* Maximum number of tokens that can be stored per command, from the spec [50 when including 0] */
+#define DELIMITERS " \t|><&;\n" /* Tokens as taken from the spec, addition of \n as well */
+#define MAX_PATH 255 /* Max size of the CWD */
