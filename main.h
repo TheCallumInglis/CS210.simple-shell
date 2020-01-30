@@ -22,11 +22,11 @@ void processCommand(int n, char *tokens[]);
 /* Handles startup processes for the shell */
 void startShell();
 
-/* Exit the program */
-void closeShell ();
-
-/* Change the environment variable path. Parameter - new path from user */
+/* Add new directory to the environmental variable PATH*/
 void setPath(char *newPath);
 
 /* Return the current PATH */
 char *getPath();
+
+/* Exit the program */
+void closeShell ();
