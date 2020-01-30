@@ -12,6 +12,9 @@
             so we must check for this case, and if required exit the program
 
     Stage 1 - Prompt user, and read and parse user input, exit shell and initialise the working directory (10 Marks)
+    Stage 2 - Executing external commands
+    Stage 3 - Setting the current directory to Home, and getting and setting the path
+    Stage 4 - Allow users to change directory
 */
 
 #include <stdio.h>
@@ -20,21 +23,25 @@
 
 #include <sys/types.h> /* Forking */
 #include <sys/wait.h> /* Forking */
-#include <unistd.h> /* Forking */
+#include <unistd.h> /* Forking, change directory */
+#include <dirent.h> /* CD Directory */
+#include <errno.h> /* CD Directory */
 
+#include "contants.h"
 #include "main.h"
 
-void main(int argc, char const *argv[]) {
+int main(int argc, char const *argv[]) {
 
     char command[MAX_COMMAND_LENGTH]; // Input Buffer, command as entered by the user
     int tIndex; // Token Index
     char *tokens[T_MAX]; // Array of input tokens (Individual commands)
 
-    printf("Welcome to Simple Shell\n"
-           "=======================\n");
+    startShell(); // Initialise shell
 
     for (;;) {
-        printf(PROMPT); // Display Prompt
+        /* Display a prompt to the user, including the current working directory */
+        char cwd[MAX_PATH];
+        printf("%s%s", getcwd(cwd, MAX_PATH), PROMPT);
 
         // Read user input
         if (fgets(command, MAX_COMMAND_LENGTH, stdin) != NULL) {
@@ -54,7 +61,7 @@ void main(int argc, char const *argv[]) {
             /* \n is missing, but the line is of a valid length, that means Ctrl+D has been pressed, exit */
             } else if (command[strlen(command)-1] != '\n') {
                 printf("\n");
-                exit(0);
+                closeShell();
             }
 
             /* Parse user input */
@@ -65,7 +72,7 @@ void main(int argc, char const *argv[]) {
                 continue;
 
             /* Display each token */
-            // displayTokens(tIndex, tokens);
+            // displayTokens(tIndex, tokens); // Testing for stage 1
 
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens);
@@ -73,9 +80,8 @@ void main(int argc, char const *argv[]) {
         /* EOF, End program. Also handles Ctrl+D */
         } else {
             printf("\n");
-            exit(0);
+            closeShell();
         }
-
     }
 }
 
@@ -112,6 +118,7 @@ void clearBuffer(char command[]) {
  *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
 int parseInput(char command[], int tIndex, char *tokens[]) {
+
     tIndex = 0; // Initialise token index
     tokens[tIndex] = strtok(command, DELIMITERS); // Take the first token from input
 
@@ -154,9 +161,18 @@ void displayTokens(int tIndex, char *tokens[]) {
  * *tokens[]: Array of tokens (commands) entered by the user
  */
 void processCommand(int n, char *tokens[]) {
-        int i = 0;
-        if (strcmp(tokens[i], "exit") == 0) {
-            exit(0);
+
+        if (strcmp(tokens[0], "exit") == 0) {
+            closeShell();
+
+        } else if (strcmp(tokens[0], "setPath") == 0) {
+            setPath(tokens[1]);
+
+        } else if (strcmp(tokens[0], "getPath") == 0) {
+            printf("Current path is: %s\n", getPath());
+
+        } else if (strcmp(tokens[0], "cd") == 0) {
+            cd(tokens[1]);
 
         } else {
             /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
@@ -167,7 +183,6 @@ void processCommand(int n, char *tokens[]) {
 
             } else if (pid == 0) { /* Child process */
 
-                // @TODO Try/Catch
                 /* Try to execute the external command. We pass in the command (The first token), then pass in the args
                  *
                  * execvp takes into account the $PATH environment variable and looks for the command
@@ -192,3 +207,167 @@ void processCommand(int n, char *tokens[]) {
         }
 }
 
+/*
+ * Function: startShell
+ * --------------------
+ * Handles startup processes for the shell:
+ *  - Stores the PATH variable at program startup
+ *  - Stores the HOME variable
+ *  - Navigate to users' home directory
+ *  - Displays a welcome message
+ */
+ void startShell() {
+     originalPATH = getPath();
+     originalHOME = getenv("HOME");
+
+     cd(NULL); // Navigate to users' home directory
+
+     printf("Welcome to Simple Shell\n"
+            "=======================\n");
+ }
+
+ /*
+  * Function setPath
+  * ----------------
+  * Adds a directory to the system PATH
+  * Checks that the directory does not already exist in path, if it does then the directory is not added
+  *
+  * *newPath: Char pointer for the new directory to be added to the path
+  */
+ void setPath(char *newPath){
+
+     /* Check if path exists on system, can we read from it? */
+     if(access(newPath, R_OK) == -1 ) {
+         printf("[ERROR] Path \"%s\" doesn't exist, or you do not have read access.\n", newPath);
+         return;
+     }
+
+     /* Remove / from end of path if it exists */
+     if (newPath[strlen(newPath)-1] == '/') {
+         newPath[strlen(newPath)-1] = 0;
+     }
+
+     /* Check if the new path already exists in path.
+      * The idea here is to add a colon to either end of the PATH variable, i.e. :PATH:, and newPath, i.e. :newPath:
+      * and then check if :newPath: exists in :PATH:
+      * If it does exist, then tell user this is the case, otherwise add the new path
+      */
+
+     /* Allocate memory for the current PATH plus space for two characters ":" */
+     char *pathCompare = malloc(strlen(getPath()) + 2);
+     strcpy(pathCompare, ":");
+     strcat(pathCompare, getPath());
+     strcat(pathCompare, ":");
+
+     /* Allocate memory for the new PATH variable plus space for two characters ":" */
+     char *newPathCompare = malloc(strlen(newPath) + 2);
+     strcpy(newPathCompare, ":");
+     strcat(newPathCompare, newPath);
+     strcat(newPathCompare, ":");
+
+     /* Perform comparison, returns pointer if newPath found in PATH */
+     if(strstr(pathCompare, newPathCompare) != NULL) {
+         printf("[ERROR] %s already exists in PATH\n", newPath);
+         return;
+     }
+
+     /* Append newPath to the current PATH, the result should be "PATH:newPath"
+      * We need a buffer with enough space to store this, copy & concatenate the PATH, :, and newPath together
+      * then set the new path using setenv.
+      */
+     char *buffer = malloc(strlen(getPath() + strlen(newPath) + 1));
+
+     /* Concatenate the new path onto the PATH variable */
+     strcpy(buffer, getPath());
+     strcat(buffer, ":");
+     strcat(buffer, newPath);
+
+     /* Set the new PATH Variable */
+     setenv("PATH", buffer, 1);
+
+     /* Display the new PATH */
+     printf("Path has been updated to: %s\n",  getPath()); // Debug
+ }
+
+ /* Function getPath
+  * ----------------
+  * Return the current environmental path
+  */
+ char *getPath() {
+     return getenv("PATH");
+ }
+
+ /* Function cd
+  * -----------
+  * Change the current working directory to filepath
+  *
+  * If filepath empty, go to users home directory
+  * Otherwise, check valid directory and go to that directory, otherwise display error message from errno
+  *
+  * *filepath: new directory (Note, this could also be ../ or ./)
+  */
+ void cd(char *filepath) {
+
+     /* No filepath specified, go to users' home directory */
+     if (filepath == NULL) {
+         chdir(originalHOME);
+
+     /* User has typed in a directory that is relative to their home directory, such as "cd ~/Documents"
+      * Decide if we should go to their home directory (e.g. either "~" or "~/")
+      * or if we should go to a directory in their home directory, such as "~/Documents"
+      * Remove the leading tilda, then construct an absolute path for the new directory OriginalHOME/Documents (in this
+      * example) and then return a recursive call to the cd function. This way we avoid repeating the same code to
+      * actually change the directory!
+      */
+     } else if (filepath[0] == '~') {
+         /* user has typed "cd ~/", go to their home directory */
+         if (strcmp(filepath, "~/") == 0 || strcmp(filepath, "~") == 0) {
+             return cd(NULL);
+         }
+
+         /* Remove the tilda (~) from the filepath by changing pointer */
+         filepath = &filepath[1];
+
+         /* We will concatenate the users' home dir and new filepath */
+         char *home = malloc(sizeof(originalHOME) + sizeof(filepath));
+
+         strcpy(home, originalHOME); // Copy the users' home directory
+         strcat(home, filepath); // Concatenate the target directory relative to home directory
+
+         return cd(home); // Return recursive call to go to this directory
+
+     /* Change to this directory */
+     } else {
+         /* Try to open the path passed in by the user */
+         if (opendir(filepath) == NULL) { // Failed to open, display error from errno and return
+             perror("Error");
+             return;
+         }
+
+         /* Navigate to the path */
+         chdir(filepath);
+     }
+ }
+
+ /* Function printCwd
+  * -----------------
+  * Returns the current working directory
+  * MAX_PATH defined as maximum length of filepath we can display
+  */
+ char *printCwd() {
+     char cwd[MAX_PATH];
+     return getcwd(cwd, MAX_PATH);
+ }
+
+/*
+ * Function closeShell
+ * ----------------------
+ * Restore original PATH, this was stored in the startShell() function
+ * Display closing message to user
+ * Exit program
+ */
+void closeShell(){
+    setenv("PATH", originalPATH, 1); /* Restore the original path */
+    printf("Exiting shell...\n"); /* Closing message */
+    exit(0); /* End program */
+}

@@ -31,3 +31,11 @@ for stage 1 but not required for any subsequent stages.
 * Tidied up legacy code and function calls, tested all new features and all working well.
 * Discussed steps for going forward in the group
 * New assumption that the max number of tokens is 50, as per the spec.
+
+30/01/2020: Stage 3 Completed [CI, SG, DW, MM, NM]
+* Stage 3 completed and tested, fully working
+
+30/01/2020: Stage 4 Completed [CI, SG, DW, MM, NM]
+* Users can now change directories though the simple shell
+* Current working directory is shown to the user in the prompt
+* Navigate to home directory when shell starts up, now uses the cd function we added in stage 4
