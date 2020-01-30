@@ -37,7 +37,8 @@ int main(int argc, char const *argv[]) {
     startShell(); // Initialise shell
 
     for (;;) {
-        printf(PROMPT); // Display Prompt
+        /* Display a prompt to the user, including the current working directory */
+        printf("%s%s", printCwd(), PROMPT);
 
         // Read user input
         if (fgets(command, MAX_COMMAND_LENGTH, stdin) != NULL) {
@@ -68,7 +69,7 @@ int main(int argc, char const *argv[]) {
                 continue;
 
             /* Display each token */
-            // displayTokens(tIndex, tokens); // Debug
+            // displayTokens(tIndex, tokens); // Debug for stage 1
 
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens);
@@ -212,7 +213,7 @@ void processCommand(int n, char *tokens[]) {
  *  - Displays a welcome message
  */
  void startShell() {
-     originalPATH = getenv("PATH");
+     originalPATH = getPath();
      originalHOME = getenv("HOME");
 
      cd(originalHOME);
@@ -230,7 +231,6 @@ void processCommand(int n, char *tokens[]) {
   * *newPath: Char pointer for the new directory to be added to the path
   */
  void setPath(char *newPath){
-//     printf("OG PATH: %s\n",  getenv("PATH")); // Debug
 
      /* Check if path exists on system */
      if( access( newPath, R_OK ) == -1 ) {
@@ -255,7 +255,7 @@ void processCommand(int n, char *tokens[]) {
      char pathBuffer[strlen(getPath()) + strlen(newPath) + 100];
 
      /* Concatenate the new path onto the PATH variable */
-     strcpy(pathBuffer, getenv("PATH"));
+     strcpy(pathBuffer, getPath());
      strcat(pathBuffer, ":");
      strcat(pathBuffer, newPath);
 
@@ -263,7 +263,7 @@ void processCommand(int n, char *tokens[]) {
      setenv("PATH", pathBuffer, 1);
 
      /* Display the new PATH */
-     printf("Path has been updated to: %s\n",  getenv("PATH")); // Debug
+     printf("Path has been updated to: %s\n",  getPath()); // Debug
  }
 
  /* Function getPath
@@ -275,26 +275,44 @@ void processCommand(int n, char *tokens[]) {
  }
 
  /* Function cd
+  * -----------
+  * Change the current working directory to filepath
   *
+  * If filepath empty, go to users home directory
+  * Otherwise, check valid directory and go to that directory, otherwise display error message from errno
+  *
+  * *filepath: new directory (Note, this could also be ../ or ./)
   */
  void cd(char *filepath) {
 
-     char cwd[100];
-
+     /* No filepath specified, go to users' home directory */
      if (filepath == NULL) {
          chdir(originalHOME);
-         printf("The current directory is: %s\n", originalHOME);
-     }
-     else {
+
+     } else {
+         /* Try to open the path passed in by the user */
          opendir(filepath);
+
+         /* Error trying to open this filepath */
          if (ENOENT == errno) {
              perror("Error");
-         }
-         else {
+             return;
+
+         } else {
+             /* Navigate to the path */
              chdir(filepath);
-             printf("The current directory is: %s\n", getcwd(cwd, 100));
          }
      }
+ }
+
+ /* Function printCwd
+  * -----------------
+  * Returns the current working directory
+  * MAX_PATH defined as maximum length of filepath we can display
+  */
+ char *printCwd() {
+     char cwd[MAX_PATH];
+     return getcwd(cwd, MAX_PATH);
  }
 
 /*
