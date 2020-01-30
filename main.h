@@ -26,4 +26,7 @@ void startShell();
 void closeShell ();
 
 /* Change the environment variable path. Parameter - new path from user */
-void changePath(char *newPath);
+void setPath(char *newPath);
+
+/* Return the current PATH */
+char *getPath();

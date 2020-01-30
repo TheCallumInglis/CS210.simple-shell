@@ -111,6 +111,7 @@ void clearBuffer(char command[]) {
  *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
 int parseInput(char command[], int tIndex, char *tokens[]) {
+
     tIndex = 0; // Initialise token index
     tokens[tIndex] = strtok(command, DELIMITERS); // Take the first token from input
 
@@ -153,9 +154,14 @@ void displayTokens(int tIndex, char *tokens[]) {
  * *tokens[]: Array of tokens (commands) entered by the user
  */
 void processCommand(int n, char *tokens[]) {
-        int i = 0;
-        if (strcmp(tokens[i], "exit") == 0) {
+        if (strcmp(tokens[0], "exit") == 0) {
             closeShell();
+
+        } else if (strcmp(tokens[0], "setPath") == 0) {
+            setPath(tokens[1]);
+
+        } else if (strcmp(tokens[0], "getPath") == 0) {
+            printf("Current path is: %s\n", getPath());
 
         } else {
             /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
@@ -166,7 +172,6 @@ void processCommand(int n, char *tokens[]) {
 
             } else if (pid == 0) { /* Child process */
 
-                // @TODO Try/Catch
                 /* Try to execute the external command. We pass in the command (The first token), then pass in the args
                  *
                  * execvp takes into account the $PATH environment variable and looks for the command
@@ -206,14 +211,32 @@ void processCommand(int n, char *tokens[]) {
 
      printf("Welcome to Simple Shell\n"
             "=======================\n");
-
  }
 
  /*
   * WRITE COMMENT
+  * @TODO Tokensize path by :, check if new path is already in list, if not then add it, else alert user
   */
- void changePath(char *newPath){
-     putenv(newPath);
+ void setPath(char *newPath){
+     printf("OG PATH: %s\n",  getenv("PATH"));
+
+     char new[strlen(getPath()) + strlen(newPath) + 100];
+
+     strcpy(new, getenv("PATH"));
+     strcat(new, ":");
+     strcat(new, newPath);
+
+     setenv("PATH", new, 1);
+
+     printf("NU PATH: %s\n",  getenv("PATH"));
+ }
+
+ /* Function getPath
+  * ----------------
+  * Return the current path
+  */
+ char *getPath() {
+     return getenv("PATH");
  }
 
 /*
@@ -223,10 +246,8 @@ void processCommand(int n, char *tokens[]) {
  * Display closing message to user
  */
 void closeShell(){
-    char *OriginalPATH = getenv("PATH");
-    putenv(OriginalPATH);
-    //setenv(OriginalPATH);
-    printf("PATH: %s\n", OriginalPATH); /* Printing the restored path */
+    setenv("PATH", originalPATH, 1); /* Restore the original path */
+    printf("NU PATH: %s\n", getenv("PATH")); /* Printing the restored path */
 
     printf("Exiting shell...\n"); /* Closing message */
     exit(0); /* End program */
