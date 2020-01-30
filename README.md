@@ -15,3 +15,5 @@ Stage 3 Complete: Setting the current directory to Home, and getting and setting
 * Store the PATH and HOME environmental variables at startup
 
 Stage 4 Complete
+
+Stage 5 Complete

@@ -39,3 +39,5 @@ for stage 1 but not required for any subsequent stages.
 * Users can now change directories though the simple shell
 * Current working directory is shown to the user in the prompt
 * Navigate to home directory when shell starts up, now uses the cd function we added in stage 4
+
+30/01/2020: Stage 5 Completed [NM, CI]
