@@ -22,7 +22,9 @@
 
 #include <sys/types.h> /* Forking */
 #include <sys/wait.h> /* Forking */
-#include <unistd.h> /* Forking */
+#include <unistd.h> /* Forking, change directory */
+#include <dirent.h> /* CD Directory */
+#include <errno.h> /* CD Directory */
 
 #include "main.h"
 
@@ -155,6 +157,7 @@ void displayTokens(int tIndex, char *tokens[]) {
  * *tokens[]: Array of tokens (commands) entered by the user
  */
 void processCommand(int n, char *tokens[]) {
+
         if (strcmp(tokens[0], "exit") == 0) {
             closeShell();
 
@@ -163,6 +166,9 @@ void processCommand(int n, char *tokens[]) {
 
         } else if (strcmp(tokens[0], "getPath") == 0) {
             printf("Current path is: %s\n", getPath());
+
+        } else if (strcmp(tokens[0], "cd") == 0) {
+            cd(tokens[1]);
 
         } else {
             /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
@@ -208,6 +214,8 @@ void processCommand(int n, char *tokens[]) {
  void startShell() {
      originalPATH = getenv("PATH");
      originalHOME = getenv("HOME");
+
+     cd(originalHOME);
 
      printf("Welcome to Simple Shell\n"
             "=======================\n");
@@ -264,6 +272,29 @@ void processCommand(int n, char *tokens[]) {
   */
  char *getPath() {
      return getenv("PATH");
+ }
+
+ /* Function cd
+  *
+  */
+ void cd(char *filepath) {
+
+     char cwd[100];
+
+     if (filepath == NULL) {
+         chdir(originalHOME);
+         printf("The current directory is: %s\n", originalHOME);
+     }
+     else {
+         opendir(filepath);
+         if (ENOENT == errno) {
+             perror("Error");
+         }
+         else {
+             chdir(filepath);
+             printf("The current directory is: %s\n", getcwd(cwd, 100));
+         }
+     }
  }
 
 /*

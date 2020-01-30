@@ -28,5 +28,4 @@ void setPath(char *newPath);
 /* Return the current PATH */
 char *getPath();
 
-/* Exit the program */
-void closeShell ();
+void cd(char *filepath);
