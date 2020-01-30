@@ -151,7 +151,6 @@ void displayTokens(int tIndex, char *tokens[]) {
  * *tokens[]: Array of tokens (commands) entered by the user
  */
 void processCommand(int n, char *tokens[]) {
-//    for (int i = 0; i < n; i++) {
         int i = 0;
         if (strcmp(tokens[i], "exit") == 0) {
             exit(0);
@@ -162,12 +161,23 @@ void processCommand(int n, char *tokens[]) {
 
             if (pid < 0) { /* Something has went wrong with the new process */
                 printf("[ERROR] Error spawning child process...");
-//                continue;
 
             } else if (pid == 0) { /* Child process */
-                int result = execvp(tokens[0], tokens); // Returns -1 on error
 
-                if (result == -1) {
+                // @TODO Try/Catch
+                /* Try to execute the external command. We pass in the command (The first token), then pass in the args
+                 *
+                 * execvp takes into account the $PATH environment variable and looks for the command
+                 * there.
+                 *
+                 * If a command starts with a /, then the PATH is ignored and instead the file at the specified path
+                 * is executed instead. e.g. /usr/lib/python3 myScript.py
+                 *
+                 * Returns -1 on error, in which case we can assume that the command was not found or there was an
+                 * error with the command. execvp will set errno to indicate the error, but will not return the error
+                 * that was encountered.
+                 */
+                if (execvp(tokens[0], tokens) == -1) { // Execute command, with arguments. Returns -1 on error
                     printf("[ERROR] That command was not found: %s\n", tokens[0]);
                 }
 
@@ -177,6 +187,5 @@ void processCommand(int n, char *tokens[]) {
                 wait(NULL); /* Wait for child process to finish */
             }
         }
-//    }
 }
 

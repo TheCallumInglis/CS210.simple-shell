@@ -2,12 +2,31 @@
 
 23/01/2020: Stage 1 Started
 
-    - All working, just need to tidy up and refactor code
+*All working, just need to tidy up and refactor code
 
-25/01/2020: Stage 1 completed
+25/01/2020: Stage 1 completed [CI]
 
-    - Code tidied and refactored
-    - Handling each of the tokens (commands) is now handled in a separate function, as the number of recognised commands
+* Code tidied and refactored
+* Handling each of the tokens (commands) is now handled in a separate function, as the number of recognised commands
       is going to increase as the program is built up
-    - Split rest of main function up into smaller functions
+* Split rest of main function up into smaller functions
       
+28/01/2020: Stage 2 Started [CI]
+
+* Implementation of the fork command to call a subprocess, as well as error handling in the event that something goes
+wrong
+* After reading documentation for the exec() command, decided to use execvp as this takes into account the enviromental
+variable PATH and allows us to call a command and its arguments
+* A new assumption was made: The Simple Shell program will take one "full" command per line, for example "mkdir test".
+The first token of this command "mkdir" is considered the command that is to be run, with subsequent tokens, "temp", 
+considered the arguments of the command. Unlike a typical Linux shell, it is not currently possible to enter two commands
+sequentially, such as "mkdir test && cd test". This was discussed with the Lecturer and is the recommended approach for
+now.
+* As such, we no longer iterate through the array of tokens and execute each one individually, instead we only look at
+the token with index 0
+* Removed the function call to display all of the arguments, but kept the function in the code. This was a required step
+for stage 1 but not required for any subsequent stages.
+
+30/01/2020: Stage 2 Completed [CI]
+* Tidied up legacy code and function calls, tested all new features and all working well.
+* Discussed steps for going forward in the group
