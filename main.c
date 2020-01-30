@@ -209,6 +209,13 @@ void processCommand(int n, char *tokens[]) {
 
  }
 
+ /*
+  * WRITE COMMENT
+  */
+ void changePath(char *newPath){
+     putenv(newPath);
+ }
+
 /*
  * Function closeShell
  * ----------------------
