@@ -45,3 +45,9 @@ int isHistory(char *command, int hIndex);
 
 /* Display the last MAX_HISTORY commands entered by the user */
 void dispHistory(int hIndex, char **history);
+
+/* Set the users home directory and navigate there */
+void sethome(char *dir);
+
+/* Display the users home directory */
+void gethome();

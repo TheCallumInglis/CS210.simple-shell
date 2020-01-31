@@ -115,7 +115,7 @@ int main(int argc, char const *argv[]) {
 
                 /* History[rerunIndex] is empty, display error then prompt user for next input */
                 } else {
-                    printf("[ERROR] Invalid history call. Please use \"history\" to view commands currently saved in shell history\n");
+                    printf("[ERROR] Invalid history call. A command at this index does not exit. Please use \"history\" to view commands currently saved in shell history\n");
                     continue;
                 }
 
@@ -282,6 +282,14 @@ void displayTokens(int tIndex, char *tokens[]) {
         } else if (strcmp(tokens[0], "clearhistory") == 0) {
             *hIndex = initialiseHistory(*hIndex, history);
 
+        /* Set users' home directory */
+        } else if (strcmp(tokens[0], "sethome") == 0) {
+            sethome(tokens[1]);
+
+        /* Display the current home directory */
+        } else if (strcmp(tokens[0], "gethome") == 0) {
+            gethome();
+
         /* Not a command that we have defined, try to execute it as a system command */
         } else {
             /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
@@ -335,6 +343,8 @@ void displayTokens(int tIndex, char *tokens[]) {
 
      printf("Welcome to Simple Shell\n"
             "=======================\n");
+
+     // @TODO Display the users path at startup
  }
 
  /**
@@ -523,7 +533,7 @@ void displayTokens(int tIndex, char *tokens[]) {
 void closeShell(){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
-    printf("Exiting shell... Goodbye!\n"); /* Closing message */
+    printf("Exiting shell...\nPath has been restored to: %s\nGoodbye!\n", getPath()); /* Closing message */
     exit(0); /* End program */
 }
 
@@ -577,7 +587,7 @@ int isHistory(char *command, int hIndex) {
                 minus += strtol(c, &c, 10); // Add on the most recent number found
 
             } else {
-                printf("[ERROR] That command was not found: %s"
+                printf("[ERROR] That command was invalid: %s"
                        "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
                 return -2;
             }
@@ -599,7 +609,7 @@ int isHistory(char *command, int hIndex) {
                 index += strtol(c, &c, 10); // Add on the most recent number found
 
             } else {
-                printf("[ERROR] That command was not found: %s"
+                printf("[ERROR] That command was invalid: %s"
                        "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
                 return -2;
             }
@@ -611,7 +621,7 @@ int isHistory(char *command, int hIndex) {
             return index;
 
         } else {
-            printf("[ERROR] That command was not found: %s"
+            printf("[ERROR] That command was invalid: %s"
                    "  Please enter a number between 0 and %d\n", command, MAX_HISTORY);
             return -2;
         }
@@ -652,3 +662,23 @@ void dispHistory(int hIndex, char **history) {
         c++;
     }
 }
+
+/**
+ * Function sethome
+ * ----------------
+ * Set the users home directory and navigate there
+ *
+ * *dir: New directory to set as HOME
+ */
+ void sethome(char *dir) {
+     // @TODO implement
+ }
+
+/**
+ * Function gethome
+ * ----------------
+ * Display the users home directory
+ */
+ void gethome() {
+     // @TODO implement
+ }
