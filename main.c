@@ -46,6 +46,8 @@ int main(int argc, char const *argv[]) {
     char **history = malloc(MAX_HISTORY * sizeof(char*)); // Array to store last 20 commands entered by user
     int hIndex; // Index of where the next command should be stored in history array
     hIndex = initialiseHistory(hIndex, history); // Initialise history array to store the length of a command
+    // @TODO Load History
+    // @TODO Load aliases
 
     /* Initialise Shell */
     startShell();
@@ -140,7 +142,6 @@ int main(int argc, char const *argv[]) {
                 hIndex = (hIndex + 1) % (MAX_HISTORY); // Increment index for the next command
             }
 
-
             /* Parse user input - Split up into tokens
              * Returns the number of tokens entered by the user
              */
@@ -149,6 +150,8 @@ int main(int argc, char const *argv[]) {
             /* Ensure at least one token entered, if not, prompt user for next command */
             if (tIndex == 0)
                 continue;
+
+            // @TODO Check if tockens[0] is alias
 
             /* Display each token - Stage 1 Testing */
             // displayTokens(tIndex, tokens);
@@ -355,19 +358,39 @@ void displayTokens(int tIndex, char *tokens[]) {
      /* Adding the current directory to path */
      if (newPath[0] == '.') {
 
-         /* User could have entered ./Path/To/Document */
+         /* User could have entered ./Path/To/Dir */
          if (strlen(newPath) > 2) {
-             char *home = (char *) malloc(MAX_PATH); // Allocate memory for home directory
-             getcwd(home, MAX_PATH); // set home to cwd
+             char *current = (char *) malloc(MAX_PATH); // Allocate memory for current directory
+             getcwd(current, MAX_PATH); // set current to cwd
 
-             char *dir = (char *) malloc(sizeof(newPath)); // Allocate memory for the directory path (Without home dir)
+             char *dir = (char *) malloc(sizeof(newPath)); // Allocate memory for the directory path (Without current dir)
              dir = &newPath[1]; // Set path to newPath, but remove the leading ., keep the leading /
 
-             newPath = (char *) malloc(sizeof(home) + sizeof(dir)); // Allocate memory for the home dir + dir
-             strcpy(newPath, home); // Home dir
+             newPath = (char *) malloc(sizeof(current) + sizeof(dir)); // Allocate memory for the current dir + dir
+             strcpy(newPath, current); // current dir
              strcat(newPath, dir); // Path within home dir
 
-         /* User has entered . or ./, find home directory and set this to newPath */
+         /* User has entered . or ./, find current directory and set this to newPath */
+         } else {
+             newPath = (char *) malloc(MAX_PATH); // Allocate memory for current path
+             getcwd(newPath, MAX_PATH); // Update newPath to the current working directory
+         }
+
+     /* Adding something relative to the home directory to path */
+     } else if (newPath[0] == '~') {
+
+         /* User could have entered ~/Path/To/Dir */
+         if (strlen(newPath) > 2) {
+             char *current = getenv("HOME");
+
+             char *dir = (char *) malloc(sizeof(newPath)); // Allocate memory for the directory path (Without current dir)
+             dir = &newPath[1]; // Set path to newPath, but remove the leading ., keep the leading /
+
+             newPath = (char *) malloc(sizeof(current) + sizeof(dir)); // Allocate memory for the current dir + dir
+             strcpy(newPath, current); // current dir
+             strcat(newPath, dir); // Path within home dir
+
+             /* User has entered . or ./, find current directory and set this to newPath */
          } else {
              newPath = (char *) malloc(MAX_PATH); // Allocate memory for current path
              getcwd(newPath, MAX_PATH); // Update newPath to the current working directory
@@ -381,7 +404,6 @@ void displayTokens(int tIndex, char *tokens[]) {
          printf("[ERROR] Path \"%s\" doesn't exist, or you do not have read access.\n", newPath);
          return;
      }
-
 
      /* Remove / from end of path if it exists */
      if (newPath[strlen(newPath)-1] == '/' && strlen(newPath) > 1) {
@@ -523,6 +545,10 @@ void displayTokens(int tIndex, char *tokens[]) {
 void closeShell(){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
+
+    //@TODO Save History
+    //@TODO Save Aliases
+
     printf("Exiting shell... Goodbye!\n"); /* Closing message */
     exit(0); /* End program */
 }
