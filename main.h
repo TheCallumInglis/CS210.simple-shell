@@ -1,8 +1,11 @@
-#include "contants.h"
+#include "constants.h"
 
 /* TEMPORARILY GLOBAL */
 char* originalPATH; // PATH variable before the Simple Shell starts up
 char* originalHOME; // Home directory before the Simple Shell starts up
+
+/* Display prompt to the user */
+void prompt();
 
 /* Clear the input buffer */
 void clearBuffer(char command[]);
@@ -14,8 +17,7 @@ int parseInput(char command[], int tIndex, char *tokens[]);
 void displayTokens(int tIndex, char *tokens[]);
 
 /* Handle each of the tokens (Commands) entered by the user */
-//void processCommand(int n, char *tokens[]);
-void processCommand(int n, char *tokens[], char history[][514], int hIndex);
+void processCommand(int n, char *tokens[], char **history, int *hIndex);
 
 /* Handles startup processes for the shell */
 void startShell();
@@ -35,8 +37,11 @@ char *printCwd();
 /* Close the Simple Shell and restore path */
 void closeShell();
 
+/* Initialise or clear the history array */
+int initialiseHistory(int hIndex, char **history);
+
 /* Return if the command was a history call */
 int isHistory(char *command, int hIndex);
 
 /* Display the last MAX_HISTORY commands entered by the user */
-void dispHistory(int hIndex, char history[][MAX_COMMAND_LENGTH]);
+void dispHistory(int hIndex, char **history);

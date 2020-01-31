@@ -1,5 +1,16 @@
-**Changelog**
+#Simple Shell: Changelog
+CS210 2019/20 Semester 2
 
+By Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler  
+
+##Progress
+Stage 1 Complete  
+Stage 2 Complete  
+Stage 3 Complete  
+Stage 4 Complete  
+Stage 5 Complete  
+
+##Updates
 23/01/2020: Stage 1 Started
 
 *All working, just need to tidy up and refactor code
@@ -41,3 +52,10 @@ for stage 1 but not required for any subsequent stages.
 * Navigate to home directory when shell starts up, now uses the cd function we added in stage 4
 
 30/01/2020: Stage 5 Completed [NM, CI]
+
+31/01/2020: Review  
+* Reviewed all code up until this point and checked that we are meeting the requirements
+* Refactoring of code where appropriate
+* Addition of @TODO blocks for tasks that should be performed going forwards
+* Added error message in the event that user types `setpath` but doesn't specify a directory to be added
+* `setpath` now supports a user typing `setpath .`, `setpath ./` and `setpath ./Path/In/Home/Dir` as well as displaying the path to be added
