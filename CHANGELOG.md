@@ -58,4 +58,7 @@ for stage 1 but not required for any subsequent stages.
 * Refactoring of code where appropriate
 * Addition of @TODO blocks for tasks that should be performed going forwards
 * Added error message in the event that user types `setpath` but doesn't specify a directory to be added
-* `setpath` now supports a user typing `setpath .`, `setpath ./` and `setpath ./Path/In/Home/Dir` as well as displaying the path to be added
+* `setpath` now supports a user typing `setpath .`, `setpath ./` and `setpath ./Path/In/Current/Dir` as well as displaying the path to be added
+
+31/01/2020: Minor correction
+* `setpath` also now supports a user typing `setpath ~`, `setpath ~/` and `setpath ~/Path/In/Home/Dir` as well as displaying the path to be added`
