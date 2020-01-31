@@ -5,6 +5,7 @@
     Assumptions:
         - Each command (line) is at most 512 characters long (As per the spec)
         - There is a maximum number of tokens that can be used in an input, as the array of tIndex commands is static in size. This is set to 50 tokens (As per the spec)
+        - We will store the last 20 commands in a history array
 
     Important Info:
         - Ctrl+D will invoke EOF, EOF will be interpreted as NULL when using fgets(). Therefore to detect Ctrl+D we must check if fgets() == NULL
@@ -15,6 +16,9 @@
     Stage 2 - Executing external commands
     Stage 3 - Setting the current directory to Home, and getting and setting the path
     Stage 4 - Allow users to change directory
+    Stage 5 - Store last 20 commands in history and allow users to re-run the commands
+
+    @TODO free() wherever malloc used
 */
 
 #include <stdio.h>
@@ -27,55 +31,130 @@
 #include <dirent.h> /* CD Directory */
 #include <errno.h> /* CD Directory */
 
-#include "contants.h"
-#include "main.h"
+#include <ctype.h> /* isDigit */
+
+#include "main.h" /* Function declarations */
 
 int main(int argc, char const *argv[]) {
 
-    char command[MAX_COMMAND_LENGTH]; // Input Buffer, command as entered by the user
-    int tIndex; // Token Index
+    /* Initialise variables for reading user input */
+    char command[MAX_COMMAND_LENGTH]; // Input buffer to read command entered by the user
     char *tokens[T_MAX]; // Array of input tokens (Individual commands)
+    int tIndex; // Number of tokens entered per command. Points to where next token should be placed in *tokens[]
 
-    startShell(); // Initialise shell
+    /* Initialise History */
+    char **history = malloc(MAX_HISTORY * sizeof(char*)); // Array to store last 20 commands entered by user
+    int hIndex; // Index of where the next command should be stored in history array
+    hIndex = initialiseHistory(hIndex, history); // Initialise history array to store the length of a command
 
+    /* Initialise Shell */
+    startShell();
+
+    /* Main Loop */
     for (;;) {
-        /* Display a prompt to the user, including the current working directory */
-        char cwd[MAX_PATH];
-        printf("%s%s", getcwd(cwd, MAX_PATH), PROMPT);
 
-        // Read user input
+        /* Display Prompt */
+        prompt();
+
+        /* Read user input
+         * Store the input in the input buffer "command", which has a size defined in MAX_COMMAND_LENGTH
+         * If fgets returns null, there was nothing in the input stream, we treat this as Ctrl+D, so exit the program
+         */
         if (fgets(command, MAX_COMMAND_LENGTH, stdin) != NULL) {
-            /*
-             * Ensure the command entered does not exceed the maximum character length, as defined in MAX_COMMAND_LENGTH
+            /* Ensure the command entered does not exceed the maximum character length, as defined in MAX_COMMAND_LENGTH
+             *
              * Normally, fgets will append \n character at end of input, if this is missing, then the input was too long
              * so we alert the user then clear the input buffer and go around again.
              *
+             * MAX_COMMAND_LENGTH is the (maximum input + 2) to account for the extra new line character and EOF a
+             * appended by fgets. When checking the input length, we have to remove 2 to discard the extra two chars
+             *
              * Also handle the Ctrl+D mid-line. If Ctrl+D is pressed mid line (Twice), then the input buffer will not
-             * contain the \n at the end
+             * contain the \n at the end, but the input will be of a valid length
              */
             if (command[strlen(command)-1] != '\n' && strlen(command) > MAX_COMMAND_LENGTH - 2) {
-                printf("Input too long. The maximum command length is %i, please try again.\n\n", MAX_COMMAND_LENGTH - 2);
+                printf("[ERROR] Input too long. The maximum command length is %i, please try again.\n\n", MAX_COMMAND_LENGTH - 2);
                 clearBuffer(command); /* Clear the input buffer before we ask for the next input */
-                continue; // Can't execute this command, so we will start again
+                continue; /* Can't execute this command, so ask user for next input */
 
-            /* \n is missing, but the line is of a valid length, that means Ctrl+D has been pressed, exit */
+            /* "\n" is missing from the end of the input, but the line is of a valid length (Checked above)
+             * This means Ctrl+D has been pressed twice mid-line
+             * Exit the program
+             */
             } else if (command[strlen(command)-1] != '\n') {
                 printf("\n");
                 closeShell();
             }
 
-            /* Parse user input */
+            /* Check if this is a history invocation
+             * If the input begins with !<no>, !! or !-<no> then the user is trying to execute a command from their
+             * history
+             * isHistory returns
+             *      >= 0 when this is a valid history invocation
+             *          This is the index of the command to be re-executed
+             *      -2 on error
+             *          The user has started their input with "!" but hasn't followed the correct input thereafter
+             *          isHistory will have displayed an error message to the user about what went wrong
+             *      -1 if not a history invocation
+             *          In which case we will deal with the command the user entered instead
+             *
+             * rerunIndex: Index of the command to be rerun, or -2 on error, or -1 if not history invocation
+             */
+            int rerunIndex = isHistory(command, hIndex);
+
+            /* User is calling a command from history, and it is valid.
+             * Copy command from history[rerunIndex] into command, and then carry on as normal.
+             * Instead of processing what the user entered (i.e. !!, !<no>, !-<no>), run the history call instead.
+             */
+            if (rerunIndex >= 0) {
+                strcpy(command, history[rerunIndex]); /* Copy command from history array */
+
+                /* Check there is something in this index of history */
+                if (strtok(history[rerunIndex], "\n") != NULL) {
+                    printf("%s\n", strtok(history[rerunIndex], "\n")); /* Display command that the user is running */
+
+                /* History[rerunIndex] is empty, display error then prompt user for next input */
+                } else {
+                    printf("[ERROR] Invalid history call. Please use \"history\" to view commands currently saved in shell history\n");
+                    continue;
+                }
+
+            /* Invalid format, an error will have been displayed by isHistory function already.
+             * Prompt user for next input
+             */
+            } else if (rerunIndex == -2) {
+                continue;
+
+            /* Not a history invocation
+             * Check that command isn't empty - NOTE: A more through check is carried out in parseInput()
+             * Add this command to the history.
+             * Increment hIndex to where the next command should be stored in history[] array
+             */
+            } else {
+                /* Command empty, prompt user for next command */
+                if (strtok(command, "\n") == NULL)
+                    continue;
+
+                /* Copy command into history */
+                strcpy(history[hIndex], command);
+                hIndex = (hIndex + 1) % (MAX_HISTORY); // Increment index for the next command
+            }
+
+
+            /* Parse user input - Split up into tokens
+             * Returns the number of tokens entered by the user
+             */
             tIndex = parseInput(command, tIndex, tokens);
 
-            /* Ensure at least one token entered, if not, loop around again */
+            /* Ensure at least one token entered, if not, prompt user for next command */
             if (tIndex == 0)
                 continue;
 
-            /* Display each token */
-            // displayTokens(tIndex, tokens); // Testing for stage 1
+            /* Display each token - Stage 1 Testing */
+            // displayTokens(tIndex, tokens);
 
             /* Process each of the tokens entered by the user */
-            processCommand(tIndex, tokens);
+            processCommand(tIndex, tokens, history, &hIndex);
 
         /* EOF, End program. Also handles Ctrl+D */
         } else {
@@ -85,15 +164,25 @@ int main(int argc, char const *argv[]) {
     }
 }
 
-/*
+/**
+ * Function prompt
+ * ----------------
+ * Display a prompt to the user, including the current working directory
+ */
+void prompt() {
+    char cwd[MAX_PATH];
+    printf("%s%s", getcwd(cwd, MAX_PATH), PROMPT);
+}
+
+/**
  * Function clearBuffer
  * --------------------
- * Clears the input buffer so that on the next read the stream is clear
+ * Clears the input buffer so that on the next read the input stream is clear
  * While there's still characters to read, indicated by command not containing \n as it's last character,
- * read the next chunk of input.
- * Only stop when we see a \n at the end of command, or fgets returns null on the input stream
+ * read the next MAX_COMMAND_LENGTH's worth of characters of input.
+ * Only stop when we see a \n at the end of command, or fgets returns null on the input stream (i.e. it's empty)
  *
- * command[]: the users original input
+ * command[]: the users original input, from fgets
  */
 void clearBuffer(char command[]) {
     while (command[strlen(command)-1] != '\n')
@@ -101,7 +190,7 @@ void clearBuffer(char command[]) {
             break;
 }
 
-/*
+/**
  * Function parseInput
  * -------------------
  * Takes the command entered by the user and splits it up, based on DELIMITERS into individual commands, stored in
@@ -110,9 +199,9 @@ void clearBuffer(char command[]) {
  * the user and stop parsing any more commands. The program will continue, however it will only consider the first T_MAX
  * tokens that the user entered
  *
- * command[]: the users original input
- * tIndex: Number of tokens (commands) entered
- * *tokens[]: Array of tokens (commands) entered by the user, to be filled by this function
+ * command[]: the users original input from fgets
+ * tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
+ * *tokens[]: Pointer to array of tokens (commands) entered by the user, to be filled by this function
  *
  * returns: the number of tokens entered by the user
  *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
@@ -125,10 +214,11 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
     while(tokens[tIndex] != NULL) { // The last token will be NULL, keep reading tokens until we get to the last one
         tIndex++; // Increment number of tokens
 
-        // There are now more tokens than we have space for
+        /* There are now more tokens than we have space for */
         if (tIndex > T_MAX) {
-            printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n", T_MAX + 1);
-            continue;
+            printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
+                    T_MAX + 1);
+            break;
         }
 
         tokens[tIndex] = strtok(NULL, DELIMITERS); // Take next token from the input and add to tokens array
@@ -136,52 +226,73 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
     return tIndex;
 }
 
-/*
+/**
  * Function displayTokens
  * ----------------------
  * Display each token, surrounded by "", as per "Stage 1: Testing" in the spec
  *
- * tIndex:Number of tokens (commands) entered
- * *tokens[]: Array of tokens (commands) entered by the user
+ * tIndex: Number of tokens (commands) entered
+ * *tokens[]: Pointer to array of tokens (commands) entered by the user
  */
 void displayTokens(int tIndex, char *tokens[]) {
     for (int i = 0; i < tIndex; i++)
         printf("  \"%s\"\n", tokens[i]);
 }
 
-/*
+/**
  * Function: processCommand
  * ------------------------
- * Loops though all tokens (commands) entered by the user
- * Decides what action is to be taken for each command, then performs that action. e.g. exit
+ * Based on the first token of the users' input, decide what action is to be performed
+ * tokens[0] is the considered the command
+ * tokens[1:] is considered the tokens
  *
- * If command not defined by us here, then we will fork and execute it as a system command
+ * If command not defined here, then we will fork and execute it as a system command. It may be the case that what the
+ * user entered is also not a system command, in which case an error will be shown.
  *
  * n: Number of tokens (commands) entered
- * *tokens[]: Array of tokens (commands) entered by the user
+ * *tokens[]: Pointer to array of tokens (commands) entered by the user
+ * **history: Pointer to String array of last executed commands
+ * *hIndex: Pointer to index of next command to be stored in history (Pointer as we may update it in this function)
  */
-void processCommand(int n, char *tokens[]) {
+ void processCommand(int n, char *tokens[], char **history, int *hIndex) {
 
+        /* Exit Program */
         if (strcmp(tokens[0], "exit") == 0) {
             closeShell();
 
-        } else if (strcmp(tokens[0], "setPath") == 0) {
+        /* Add a path to environmental PATH variable */
+        } else if (strcmp(tokens[0], "setpath") == 0) {
             setPath(tokens[1]);
 
-        } else if (strcmp(tokens[0], "getPath") == 0) {
+        /* Display the current stage of environmental PATH variable */
+        } else if (strcmp(tokens[0], "getpath") == 0) {
             printf("Current path is: %s\n", getPath());
 
+        /* Change directory
+         * @TODO Issue 5
+         */
         } else if (strcmp(tokens[0], "cd") == 0) {
             cd(tokens[1]);
 
+        /* Display history to the user */
+        } else if (strcmp(tokens[0], "history") == 0) {
+            dispHistory(*hIndex, history);
+
+        /* Clear all commands from history */
+        } else if (strcmp(tokens[0], "clearhistory") == 0) {
+            *hIndex = initialiseHistory(*hIndex, history);
+
+        /* Not a command that we have defined, try to execute it as a system command */
         } else {
             /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
             id_t pid = fork(); // Process ID
 
-            if (pid < 0) { /* Something has went wrong with the new process */
-                printf("[ERROR] Error spawning child process...");
+            /* Something has went wrong with the new process */
+            if (pid < 0) {
+                printf("[ERROR] Error spawning child process...\n");
 
-            } else if (pid == 0) { /* Child process */
+            /* Child process */
+            } else if (pid == 0) {
 
                 /* Try to execute the external command. We pass in the command (The first token), then pass in the args
                  *
@@ -207,40 +318,70 @@ void processCommand(int n, char *tokens[]) {
         }
 }
 
-/*
+/**
  * Function: startShell
  * --------------------
  * Handles startup processes for the shell:
- *  - Stores the PATH variable at program startup
- *  - Stores the HOME variable
+ *  - Stores the PATH & HOME environmental variables so we can restore when exiting program
  *  - Navigate to users' home directory
  *  - Displays a welcome message
+ *  @TODO make originalPATH and originalHOME local variables passed into startShell from Main
  */
  void startShell() {
      originalPATH = getPath();
      originalHOME = getenv("HOME");
 
-     cd(NULL); // Navigate to users' home directory
+     cd(NULL); // Navigate to users' home directory, NULL specifies home dir
 
      printf("Welcome to Simple Shell\n"
             "=======================\n");
  }
 
- /*
+ /**
   * Function setPath
   * ----------------
   * Adds a directory to the system PATH
   * Checks that the directory does not already exist in path, if it does then the directory is not added
   *
-  * *newPath: Char pointer for the new directory to be added to the path
+  * *newPath: String for the new directory to be added to the path
   */
  void setPath(char *newPath){
+     /* Check a path has been passed in */
+     if (newPath == NULL) {
+         printf("[Error] You must specify a path\n");
+         return;
+     }
 
-     /* Check if path exists on system (and doesn't begin with "."), can we read from it? */
-     if(access(newPath, R_OK) != 0 || newPath[0] == '.') {
+     /* Adding the current directory to path */
+     if (newPath[0] == '.') {
+
+         /* User could have entered ./Path/To/Document */
+         if (strlen(newPath) > 2) {
+             char *home = (char *) malloc(MAX_PATH); // Allocate memory for home directory
+             getcwd(home, MAX_PATH); // set home to cwd
+
+             char *dir = (char *) malloc(sizeof(newPath)); // Allocate memory for the directory path (Without home dir)
+             dir = &newPath[1]; // Set path to newPath, but remove the leading ., keep the leading /
+
+             newPath = (char *) malloc(sizeof(home) + sizeof(dir)); // Allocate memory for the home dir + dir
+             strcpy(newPath, home); // Home dir
+             strcat(newPath, dir); // Path within home dir
+
+         /* User has entered . or ./, find home directory and set this to newPath */
+         } else {
+             newPath = (char *) malloc(MAX_PATH); // Allocate memory for current path
+             getcwd(newPath, MAX_PATH); // Update newPath to the current working directory
+         }
+     }
+
+     printf("Adding: %s to path\n", newPath);
+
+     /* Check if path exists on system, can we read from it? */
+     if(access(newPath, R_OK) != 0) {
          printf("[ERROR] Path \"%s\" doesn't exist, or you do not have read access.\n", newPath);
          return;
      }
+
 
      /* Remove / from end of path if it exists */
      if (newPath[strlen(newPath)-1] == '/' && strlen(newPath) > 1) {
@@ -275,7 +416,7 @@ void processCommand(int n, char *tokens[]) {
       * We need a buffer with enough space to store this, copy & concatenate the PATH, :, and newPath together
       * then set the new path using setenv.
       */
-     char *buffer = malloc(strlen(getPath() + strlen(newPath) + 1));
+     char *buffer = malloc(strlen(getPath()) + strlen(newPath) + 1);
 
      /* Concatenate the new path onto the PATH variable */
      strcpy(buffer, getPath());
@@ -289,26 +430,32 @@ void processCommand(int n, char *tokens[]) {
      printf("Path has been updated to: %s\n",  getPath()); // Debug
  }
 
- /* Function getPath
+ /**
+  * Function getPath
   * ----------------
-  * Return the current environmental path
+  * Return the current environmental path as a string (Char pointer)
   */
  char *getPath() {
      return getenv("PATH");
  }
 
- /* Function cd
+ /**
+  * Function cd
   * -----------
   * Change the current working directory to filepath
   *
-  * If filepath empty, go to users home directory
+  * If filepath empty, "~" or "~/", go to users' home directory
   * Otherwise, check valid directory and go to that directory, otherwise display error message from errno
   *
   * *filepath: new directory (Note, this could also be ../ or ./)
+  *
+  * @TODO Issue 5 - Handle extra arguments such as -P
   */
  void cd(char *filepath) {
 
-     /* No filepath specified, go to users' home directory */
+     /* No filepath specified, go to users' home directory
+      * @TODO should we be going to the users' original home directory? OR should we have a function that allows the user to update their homedir and point to that instead? After all, homedir will be restored when program exits
+      */
      if (filepath == NULL) {
          chdir(originalHOME);
 
@@ -320,18 +467,18 @@ void processCommand(int n, char *tokens[]) {
       * actually change the directory!
       */
      } else if (filepath[0] == '~') {
-         /* user has typed "cd ~/", go to their home directory */
+         /* user has typed "cd ~/" or "~", go to their home directory */
          if (strcmp(filepath, "~/") == 0 || strcmp(filepath, "~") == 0) {
              return cd(NULL);
          }
 
-         /* Remove the tilda (~) from the filepath by changing pointer */
+         /* Remove the tilda (~) from the filepath by pointing filepath to second char in filepath */
          filepath = &filepath[1];
 
-         /* We will concatenate the users' home dir and new filepath */
+         /* We will concatenate the users' home dir and new filepath @TODO See note about about what we consider homedir, originalHOME or current homedir? If latter, then make function to retrieve homedir */
          char *home = malloc(sizeof(originalHOME) + sizeof(filepath));
 
-         strcpy(home, originalHOME); // Copy the users' home directory
+         strcpy(home, originalHOME); // Copy the users' home directory @TODO See above
          strcat(home, filepath); // Concatenate the target directory relative to home directory
 
          return cd(home); // Return recursive call to go to this directory
@@ -353,25 +500,155 @@ void processCommand(int n, char *tokens[]) {
      }
  }
 
- /* Function printCwd
+ /**
+  * Function printCwd
   * -----------------
   * Returns the current working directory
   * MAX_PATH defined as maximum length of filepath we can display
+  *
+  * @TODO possible error handling if cwd too long?
   */
  char *printCwd() {
      char cwd[MAX_PATH];
      return getcwd(cwd, MAX_PATH);
  }
 
-/*
+/**
  * Function closeShell
  * ----------------------
- * Restore original PATH, this was stored in the startShell() function
+ * Restore original PATH and HOME, this was stored in the startShell() function
  * Display closing message to user
  * Exit program
  */
 void closeShell(){
-    setenv("PATH", originalPATH, 1); /* Restore the original path */
-    printf("Exiting shell...\n"); /* Closing message */
+    setenv("PATH", originalPATH, 1); /* Restore the original PATH */
+    setenv("HOME", originalHOME, 1); /* Restore the original HOME */
+    printf("Exiting shell... Goodbye!\n"); /* Closing message */
     exit(0); /* End program */
+}
+
+/**
+ * function initialiseHistory
+ * ---------------------
+ * Allocate space to store a command at each index of the history array
+ * This can also be called to clear the history
+ *
+ * Returns the index of where the next command should be stored in the history array: 0
+ */
+int initialiseHistory(int hIndex, char **history) {
+     for (int i = 0; i < MAX_HISTORY; ++i) {
+         history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
+     }
+
+     return 0; // Reset index for the new index
+}
+
+/**
+ * Function isHistory
+ * ------------------
+ * Is the command that was just entered a history command?
+ *
+ * Return:   -1 = Not a history invocation
+ *           -2 = Invalid command
+ *
+ *           Otherwise returns the index of the command to be run, i.e. 0-19
+ *
+ * @TODO tidy up the use of two while loops to do the same thing in the cases of !-<no> and !<no>
+ */
+int isHistory(char *command, int hIndex) {
+     /* Not a history invocation */
+    if (command[0] != '!') {
+        return -1;
+    }
+
+    /*  !! - Re-run last command */
+    if (command[1] == '!') {
+        return (hIndex - 1) % MAX_HISTORY;
+
+    /* !-<no> - Re-run command <no> characters ago */
+    } else if (command[1] == '-' && strlen(command) > 3) {
+        char *c = &command[2]; // Take off the first 2 characters of command (!-)
+        int minus = 0; // Number of steps back to take
+
+        /* Go through rest of !- command and store all of the numbers */
+        while (*c) {
+            if (isdigit(*c)) {
+                minus = minus * 10; // Move all digits left 1 place, i.e. make 1 into 10
+                minus += strtol(c, &c, 10); // Add on the most recent number found
+
+            } else {
+                printf("[ERROR] That command was not found: %s"
+                       "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
+                return -2;
+            }
+
+            c++; // Move onto next character
+        }
+
+        return (hIndex - minus) % MAX_HISTORY;
+
+    /* !<no> - Re-run the command at index <no> */
+    } else if (strlen(command) > 2){
+        char *c = &command[1]; // Take off the first 2 characters of command (!-)
+        int index = 0; // Index of command to be run
+
+        /* Go through rest of !- command and store all of the numbers */
+        while (*c) {
+            if (isdigit(*c)) {
+                index = index * 10; // Move all digits left 1 place, i.e. make 1 into 10
+                index += strtol(c, &c, 10); // Add on the most recent number found
+
+            } else {
+                printf("[ERROR] That command was not found: %s"
+                       "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
+                return -2;
+            }
+
+            c++; // Move onto next character
+        }
+
+        if (index >= 0 && index <= MAX_HISTORY) {
+            return index;
+
+        } else {
+            printf("[ERROR] That command was not found: %s"
+                   "  Please enter a number between 0 and %d\n", command, MAX_HISTORY);
+            return -2;
+        }
+
+    } else { // Invalid
+        printf("[ERROR] That command was not found: %s"
+               "  Perhaps you meant to pass in a history number? e.g. !<no>\n", command);
+        return -2;
+    }
+}
+
+/**
+ * Function DisplayHistory
+ * -----------------------
+ * Display the last [MAX_HISTORY] commands that the user has entered, along with their reference number
+ * The user can then enter !<num> where <num> in the reference number to re-run the command
+ *
+ * hIndex: The index of the next command in history array
+ * **history: The array of previous commands entered by the user
+ */
+void dispHistory(int hIndex, char **history) {
+    printf(" = Command History =\n");
+
+    int start = hIndex; // hIndex points to the next element in the array
+    int c = 0; // Count the number of tokens that we have displayed
+
+    while (c < MAX_HISTORY) { // Stop when we have displayed the max number of items that could be in history
+        /* If there is a command, then display it */
+
+        if (strtok(history[start], "\n") != NULL) {
+            printf(" \\ [%i]: %s\n", start, strtok(history[start], "\n"));
+        }
+
+        /* Increment the index we are now looking at */
+        start = (start + 1) % MAX_HISTORY;
+
+        /* Increment number of tokens displayed */
+        c++;
+    }
 }

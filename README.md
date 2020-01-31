@@ -1,17 +1,25 @@
-**CS210 2019/20 Semester 2**
+#Simple Shell
+CS210 2019/20 Semester 2
 
-**Simple Shell**
+By Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler  
 
-Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler
+####Build Instructions
+Compile and run with the [GCC](https://gcc.gnu.org/) compiler: `gcc main.c main.h contants.h -o SimpleShell && ./SimpleShell`
 
-Stage 1 Complete: Prompt user, and read and parse user input, exit shell and initialise the working directory (10 Marks) 
+####Supported Commands
 
-Stage 2 Complete: Execute external commands
-
-* Users can now execute external commands
-
-Stage 3 Complete: Setting the current directory to Home, and getting and setting the path
-
-* Store the PATH and HOME environmental variables at startup
-
-Stage 4 Complete
+| Command 	| Description     	| 
+|----------	|------------------	|
+| `exit`   	| Exit the program 	|
+| `Ctrl+D` 	| Exit the program 	|
+| `getpath`	| Print system path |
+| `setpath` | Set system path   |
+| `history` | Print history contents as a numbered list of most recent commands, ordered least to most recent |
+| `clearhistory` | Clear all commands from history |
+| `!!`      | Invoke the last from history |
+| `!<no>`	| Invoke command with number \<no\> from history |
+| `!-<no>`  | Invoke command with the number of the current command minus \<no\> |
+| `cd <dir>`| Change Directory to \<dir\>, where \<dir\> can be a relative or absolute path |
+| `cd ~`    | Change Directory to the users' home directory |
+| `cd ~/<dir>` | Change Directory to a path relative to the users' home directory, e.g. ~/Documents |
+| Note:|You can also enter any system command and this will be executed as an external process
