@@ -45,12 +45,10 @@ int main(int argc, char const *argv[]) {
     /* Initialise History */
     char **history = malloc(MAX_HISTORY * sizeof(char*)); // Array to store last 20 commands entered by user
     int hIndex; // Index of where the next command should be stored in history array
-    hIndex = initialiseHistory(hIndex, history); // Initialise history array to store the length of a command
-    // @TODO Load History
     // @TODO Load aliases
 
     /* Initialise Shell */
-    startShell();
+    startShell(history, &hIndex);
 
     /* Main Loop */
     for (;;) {
@@ -283,7 +281,7 @@ void displayTokens(int tIndex, char *tokens[]) {
 
         /* Clear all commands from history */
         } else if (strcmp(tokens[0], "clearhistory") == 0) {
-            *hIndex = initialiseHistory(*hIndex, history);
+            *hIndex = clearHistory(history);
 
         /* Not a command that we have defined, try to execute it as a system command */
         } else {
@@ -327,14 +325,20 @@ void displayTokens(int tIndex, char *tokens[]) {
  * Handles startup processes for the shell:
  *  - Stores the PATH & HOME environmental variables so we can restore when exiting program
  *  - Navigate to users' home directory
+ *  - Initialises the history data structure and loads command history from a text file (if there is one)
  *  - Displays a welcome message
+ *
+ * hIndex: The index that will hold the next command in history array
+ * **history: The array that will hold previous commands entered by the user
  *  @TODO make originalPATH and originalHOME local variables passed into startShell from Main
  */
- void startShell() {
+ void startShell(char** history, int* hIndex) {
      originalPATH = getPath();
      originalHOME = getenv("HOME");
 
      cd(NULL); // Navigate to users' home directory, NULL specifies home dir
+
+     *hIndex = initialiseHistory(history); // Initialise history array and load history from file (if one exists)
 
      printf("Welcome to Simple Shell\n"
             "=======================\n");
@@ -558,14 +562,6 @@ void closeShell(char **history){
 
     fclose(fp); /* Close file stream */
 
-    /*TESTING
-    FILE *fpT = fopen ("cmdHistory.hist_list", "r");
-    char buffer[255];
-    fgets(buffer, 255, fpT);
-    printf("%s\n", buffer);
-    fclose(fpT);
-    /*TESTING*/
-
     //@TODO Save Aliases
 
     printf("Exiting shell... Goodbye!\n"); /* Closing message */
@@ -575,18 +571,53 @@ void closeShell(char **history){
 /**
  * function initialiseHistory
  * ---------------------
- * Allocate space to store a command at each index of the history array
- * This can also be called to clear the history
+ * Allocate space to store a command at each index of the history array and
+ * load commands from history file (if there is one)
  *
- * Returns the index of where the next command should be stored in the history array: 0
+ * Returns the index of where the next command should be stored in the history array
  */
-int initialiseHistory(int hIndex, char **history) {
+int initialiseHistory(char **history) {
+
+    int fileIndex = 0; /* history index based on the contents of the file */
+    FILE *fp = fopen ("cmdHistory.hist_list", "r");
+
+    for (int i = 0; i < MAX_HISTORY; ++i) {
+         history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
+
+         if (fp != NULL) {
+             if (!feof(fp)) {
+                 char buffer[255];
+                 fgets(buffer, 255, fp);
+                 char *command = strtok(buffer, ":"); /* remove the index that is stored in the file */
+                 command = strtok(NULL, " "); /* remove whitespace */
+                 if (command != NULL) {
+                     strcpy(history[i], command); /* add to history array */
+                     fileIndex++;
+                 }
+             }
+         }
+
+
+     }
+
+     fclose(fp);
+
+     return fileIndex; // Reset index for the new index
+}
+
+/**
+ * function clearHistory
+ * ---------------------
+ * Clears the history array
+ */
+ int clearHistory(char **history) {
+
      for (int i = 0; i < MAX_HISTORY; ++i) {
          history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
      }
 
      return 0; // Reset index for the new index
-}
+ }
 
 /**
  * Function isHistory
@@ -687,7 +718,7 @@ void dispHistory(int hIndex, char **history) {
         /* If there is a command, then display it */
 
         if (strtok(history[start], "\n") != NULL) {
-            printf(" \\ [%i]: %s\n", start, strtok(history[start], "\n"));
+            printf(" \\ [%i]: %s\n", (start+1), strtok(history[start], "\n")); // (start+1) for history indexing from 1
         }
 
         /* Increment the index we are now looking at */

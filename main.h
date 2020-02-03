@@ -20,7 +20,7 @@ void displayTokens(int tIndex, char *tokens[]);
 void processCommand(int n, char *tokens[], char **history, int *hIndex);
 
 /* Handles startup processes for the shell */
-void startShell();
+void startShell(char** history, int* hIndex);
 
 /* Add new directory to the environmental variable PATH*/
 void setPath(char *newPath);
@@ -38,7 +38,7 @@ char *printCwd();
 void closeShell(char **history);
 
 /* Initialise or clear the history array */
-int initialiseHistory(int hIndex, char **history);
+int initialiseHistory(char **history);
 
 /* Return if the command was a history call */
 int isHistory(char *command, int hIndex);
