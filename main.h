@@ -1,6 +1,6 @@
 #include "constants.h"
 
-/* TEMPORARILY GLOBAL */
+/* TODO solution for global variables */
 char* originalPATH; // PATH variable before the Simple Shell starts up
 char* originalHOME; // Home directory before the Simple Shell starts up
 
@@ -51,3 +51,9 @@ void sethome(char *dir);
 
 /* Display the users home directory */
 void gethome();
+
+/* Save the shell's history to a file */
+void saveHist(char **history);
+
+/* Load the shell's from a file */
+char** loadHist();

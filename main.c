@@ -85,7 +85,7 @@ int main(int argc, char const *argv[]) {
              */
             } else if (command[strlen(command)-1] != '\n') {
                 printf("\n");
-                closeShell();
+                closeShell(history);
             }
 
             /* Check if this is a history invocation
@@ -162,7 +162,7 @@ int main(int argc, char const *argv[]) {
         /* EOF, End program. Also handles Ctrl+D */
         } else {
             printf("\n");
-            closeShell();
+            closeShell(history);
         }
     }
 }
@@ -261,7 +261,7 @@ void displayTokens(int tIndex, char *tokens[]) {
 
         /* Exit Program */
         if (strcmp(tokens[0], "exit") == 0) {
-            closeShell();
+            closeShell(history);
 
         /* Add a path to environmental PATH variable */
         } else if (strcmp(tokens[0], "setpath") == 0) {
@@ -328,13 +328,17 @@ void displayTokens(int tIndex, char *tokens[]) {
  *  - Stores the PATH & HOME environmental variables so we can restore when exiting program
  *  - Navigate to users' home directory
  *  - Displays a welcome message
+ *
+ *  **history: The array of commands entered by the user (loaded from file)
  *  @TODO make originalPATH and originalHOME local variables passed into startShell from Main
  */
- void startShell() {
+ void startShell(char** history) {
      originalPATH = getPath();
      originalHOME = getenv("HOME");
 
      cd(NULL); // Navigate to users' home directory, NULL specifies home dir
+
+     history = loadHist();
 
      printf("Welcome to Simple Shell\n"
             "=======================\n");
@@ -541,12 +545,14 @@ void displayTokens(int tIndex, char *tokens[]) {
  * Restore original PATH and HOME, this was stored in the startShell() function
  * Display closing message to user
  * Exit program
+ *
+ * **history: The array of previous commands entered by the user to be saved on exit
  */
-void closeShell(){
+void closeShell(char** history){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
 
-    //@TODO Save History
+    saveHist(histroy)
     //@TODO Save Aliases
 
     printf("Exiting shell... Goodbye!\n"); /* Closing message */
@@ -678,3 +684,25 @@ void dispHistory(int hIndex, char **history) {
         c++;
     }
 }
+
+/**
+ * Function saveHist
+ * -----------------
+ * Saves the shell's histoty to a permanent text file.
+ *
+ * **history: The array of previous commands entered by the user
+ */
+ void saveHist(char** history) {
+
+ }
+
+ /**
+ * Function loadHist
+ * -----------------
+ * Saves the shell's history to a permanent text file.
+ *
+ * Return: array of previous commands written to the text file
+ */
+char** loadHist() {
+    return NULL;
+ }
