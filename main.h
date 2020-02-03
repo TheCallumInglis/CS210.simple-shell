@@ -34,7 +34,7 @@ void cd(char *filepath);
 /* Returns the current working directory */
 char *printCwd();
 
-/* Close the Simple Shell and restore path */
+/* Close the Simple Shell, restore path and save command history */
 void closeShell(char **history);
 
 /* Initialise or clear the history array */
