@@ -34,6 +34,7 @@
 #include <ctype.h> /* isDigit */
 
 #include "main.h" /* Function declarations */
+#include "colours.h" /* Format the terminal output */
 
 int main(int argc, char const *argv[]) {
 
@@ -172,7 +173,13 @@ int main(int argc, char const *argv[]) {
  */
 void prompt() {
     char cwd[MAX_PATH];
-    printf("%s%s", getcwd(cwd, MAX_PATH), PROMPT);
+    green();
+    printf("%s", getcwd(cwd, MAX_PATH));
+
+    blue();
+    printf("%s", PROMPT);
+
+    colourReset();
 }
 
 /**
@@ -217,8 +224,10 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
 
         /* There are now more tokens than we have space for */
         if (tIndex > T_MAX) {
+            yellow();
             printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
                     T_MAX + 1);
+            colourReset();
             break;
         }
 
@@ -308,7 +317,10 @@ void displayTokens(int tIndex, char *tokens[]) {
                  * that was encountered.
                  */
                 if (execvp(tokens[0], tokens) == -1) { /* Execute command, with arguments. Returns -1 on error */
-                    printf("[ERROR] That command was not found: %s\n", tokens[0]);
+                    red();
+                    printf("[ERROR] ");
+                    colourReset();
+                    printf("That command was not found: %s\n", tokens[0]);
                 }
 
                 exit(0); /* Return to parent */
@@ -355,7 +367,11 @@ void displayTokens(int tIndex, char *tokens[]) {
  void setPath(char *newPath){
      /* Check a path has been passed in */
      if (newPath == NULL) {
-         printf("[Error] You must specify a path\n");
+         red();
+         printf("[Error] ");
+         colourReset();
+         printf("You must specify a path\n");
+
          return;
      }
 
@@ -405,7 +421,11 @@ void displayTokens(int tIndex, char *tokens[]) {
 
      /* Check if path exists on system, can we read from it? */
      if(access(newPath, R_OK) != 0) {
-         printf("[ERROR] Path \"%s\" doesn't exist, or you do not have read access.\n", newPath);
+         red();
+         printf("[ERROR] ");
+         colourReset();
+         printf("Path \"%s\" doesn't exist, or you do not have read access.\n", newPath);
+
          return;
      }
 
@@ -421,20 +441,25 @@ void displayTokens(int tIndex, char *tokens[]) {
       */
 
      /* Allocate memory for the current PATH plus space for two characters ":" */
-     char *pathCompare = malloc(strlen(getPath()) + 2);
+//     char *pathCompare = (char *) malloc(sizeof(getPath()) *2);
+     char pathCompare[MAX_PATH];
      strcpy(pathCompare, ":");
-     strcat(pathCompare, getPath());
+     strcpy(pathCompare, getPath());
      strcat(pathCompare, ":");
 
      /* Allocate memory for the new PATH variable plus space for two characters ":" */
-     char *newPathCompare = malloc(strlen(newPath) + 2);
+     char newPathCompare[MAX_PATH];
      strcpy(newPathCompare, ":");
-     strcat(newPathCompare, newPath);
+     strcpy(newPathCompare, newPath);
      strcat(newPathCompare, ":");
 
      /* Perform comparison, returns pointer if newPath found in PATH */
      if(strstr(pathCompare, newPathCompare) != NULL) {
-         printf("[ERROR] %s already exists in PATH\n", newPath);
+         yellow();
+         printf("[WARNING] ");
+         colourReset();
+
+         printf("%s already exists in PATH\n", newPath);
          return;
      }
 
@@ -453,7 +478,7 @@ void displayTokens(int tIndex, char *tokens[]) {
      setenv("PATH", buffer, 1);
 
      /* Display the new PATH */
-     printf("Path has been updated to: %s\n",  getPath()); // TODO Debug
+     printf("Path has been updated to: %s\n",  getPath());
  }
 
  /**
@@ -629,6 +654,8 @@ int initialiseHistory(char **history) {
          history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
      }
 
+     printf("Command history cleared\n");
+
      return 0; // Reset index for the new index
  }
 
@@ -666,7 +693,10 @@ int isHistory(char *command, int hIndex) {
                 minus += strtol(c, &c, 10); /* Add on the most recent number found */
 
             } else {
-                printf("[ERROR] That command was not found: %s"
+                red();
+                printf("[ERROR] ");
+                colourReset();
+                printf("Command was not found: %s"
                        "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
                 return -2;
             }
@@ -688,8 +718,13 @@ int isHistory(char *command, int hIndex) {
                 index += strtol(c, &c, 10); /* Add on the most recent number found */
 
             } else {
-                printf("[ERROR] That command was not found: %s"
+                red();
+                printf("[ERROR] ");
+                colourReset();
+
+                printf("That command was not found: %s"
                        "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
+
                 return -2;
             }
 
@@ -700,13 +735,19 @@ int isHistory(char *command, int hIndex) {
             return index;
 
         } else {
-            printf("[ERROR] That command was not found: %s"
+            red();
+            printf("[ERROR] ");
+            colourReset();
+            printf("That command was not found: %s"
                    "  Please enter a number between 0 and %d\n", command, MAX_HISTORY);
             return -2;
         }
 
     } else { /* Invalid */
-        printf("[ERROR] That command was not found: %s"
+        red();
+        printf("[ERROR] ");
+        colourReset();
+        printf("That command was not found: %s"
                "  Perhaps you meant to pass in a history number? e.g. !<no>\n", command);
         return -2;
     }
