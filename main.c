@@ -605,7 +605,7 @@ int initialiseHistory(char **history) {
 
     // Load in previous commands from file, if file is present
     if (fp != NULL) {
-        while ((fgets(buffer, MAX_COMMAND_LENGTH, fp)) != NULL){//(!feof(fp)) {
+        while ((fgets(buffer, MAX_COMMAND_LENGTH, fp)) != NULL) {
             strtok(buffer, "\n");
 
             strcpy(history[fileIndex], buffer);
