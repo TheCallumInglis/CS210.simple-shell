@@ -4,7 +4,7 @@ CS210 2019/20 Semester 2
 By Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler  
 
 ####Build Instructions
-Compile and run with the [GCC](https://gcc.gnu.org/) compiler: `gcc main.c main.h contants.h -o SimpleShell && ./SimpleShell`
+Compile and run with the [GCC](https://gcc.gnu.org/) compiler: `gcc main.c main.h constants.h -o SimpleShell && ./SimpleShell`
 
 ####Supported Commands
 
