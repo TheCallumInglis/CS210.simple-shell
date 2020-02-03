@@ -11,12 +11,15 @@
         - Ctrl+D will invoke EOF, EOF will be interpreted as NULL when using fgets(). Therefore to detect Ctrl+D we must check if fgets() == NULL
             It is also worth noting that if Ctrl+D is pressed twice mid-line, then the input stream will be closed without a \n character at the end,
             so we must check for this case, and if required exit the program
+        - The command history (.hist_list) file will be saved in the user's home directory regardless of which directory they are currently in,
+            because the closeShell() function restores the user's home directory before saving the history structure to a file.
 
-    Stage 1 - Prompt user, and read and parse user input, exit shell and initialise the working directory (10 Marks)
+    Stage 1 - Prompt user, and read and parse user input, exit shell and initialise the working directory
     Stage 2 - Executing external commands
     Stage 3 - Setting the current directory to Home, and getting and setting the path
     Stage 4 - Allow users to change directory
     Stage 5 - Store last 20 commands in history and allow users to re-run the commands
+    Stage 6 - Persistent history - stores last 20 commands to a file on closing, reads the file and populates the history data structure on start up
 
     @TODO free() wherever malloc used
 */
@@ -83,7 +86,7 @@ int main(int argc, char const *argv[]) {
              */
             } else if (command[strlen(command)-1] != '\n') {
                 printf("\n");
-                closeShell(history);
+                closeShell(history, hIndex);
             }
 
             /* Check if this is a history invocation
@@ -160,7 +163,7 @@ int main(int argc, char const *argv[]) {
         /* EOF, End program. Also handles Ctrl+D */
         } else {
             printf("\n");
-            closeShell(history);
+            closeShell(history, hIndex);
         }
     }
 }
@@ -259,7 +262,7 @@ void displayTokens(int tIndex, char *tokens[]) {
 
         /* Exit Program */
         if (strcmp(tokens[0], "exit") == 0) {
-            closeShell(history);
+            closeShell(history, *hIndex);
 
         /* Add a path to environmental PATH variable */
         } else if (strcmp(tokens[0], "setpath") == 0) {
@@ -547,18 +550,29 @@ void displayTokens(int tIndex, char *tokens[]) {
  * Display closing message to user
  * Exit program
  */
-void closeShell(char **history){
+void closeShell(char **history, int hIndex){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
 
     /* Save history to file */
-    FILE *historyFP = fopen("cmdHistory.hist_list", "w"); /* Open a new file to write the history to, if the file already exists, its content is erased and it is treated as a new empty file*/
+    FILE *historyFP = fopen(".hist_list", "w"); /* Open a new file to write the history to, if the file already exists, its content is erased and it is treated as a new empty file*/
 
-    int i = 0;
-    while(history[i] != NULL || i < MAX_HISTORY){
-        fprintf(historyFP, "[%i]: %s\n", i+1, history[i]);
-        i++;
-    }
+     int c = 0; /* Count the number of history items we have saved, such that we know once all have been displayed */
+
+     while (c < MAX_HISTORY) { /* Stop when we have displayed the max number of items that could be in history */
+
+         /* If there is a command, then save it */
+         if (strtok(history[hIndex], "\n") != NULL) {
+             printf(" Saving %i: %s\n", hIndex + 1, history[hIndex]); /* (start+1) for history indexing from 1 */
+             fprintf(historyFP, "%s\n", history[hIndex]);
+         }
+
+         /* Increment the index we are now looking at */
+         hIndex = (hIndex + 1) % MAX_HISTORY;
+
+         /* Increment number of commands saved */
+         c++;
+     }
 
     fclose(historyFP); /* Close file stream */
 
@@ -578,29 +592,30 @@ void closeShell(char **history){
  */
 int initialiseHistory(char **history) {
 
-    int fileIndex = 0; /* history index based on the contents of the file */
-    FILE *fp = fopen ("cmdHistory.hist_list", "r");
+     int fileIndex = 0; /* history index based on the contents of the file */
 
+     FILE *fp = fopen(".hist_list", "r"); // Attempt to open history file
+
+     char buffer[MAX_COMMAND_LENGTH]; // Input buffer for file reading
+
+     // Initialise space for all history commands
     for (int i = 0; i < MAX_HISTORY; ++i) {
-         history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
+        history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
+    }
 
-         if (fp != NULL) {
-             if (!feof(fp)) {
-                 char buffer[255];
-                 fgets(buffer, 255, fp);
-                 char *command = strtok(buffer, ":"); /* remove the index that is stored in the file */
-                 command = strtok(NULL, " "); /* remove whitespace */
-                 if (command != NULL) {
-                     strcpy(history[i], command); /* add to history array */
-                     fileIndex++;
-                 }
-             }
-         }
+    // Load in previous commands from file, if file is present
+    if (fp != NULL) {
+        while ((fgets(buffer, MAX_COMMAND_LENGTH, fp)) != NULL){//(!feof(fp)) {
+            strtok(buffer, "\n");
 
+            strcpy(history[fileIndex], buffer);
 
-     }
+            printf("Loaded %i: %s\n", fileIndex + 1, buffer);
 
-     fclose(fp);
+            fileIndex++;
+        }
+        fclose(fp);
+    }
 
      return fileIndex; // Reset index for the new index
 }

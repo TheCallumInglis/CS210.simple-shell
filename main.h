@@ -35,10 +35,13 @@ void cd(char *filepath);
 char *printCwd();
 
 /* Close the Simple Shell, restore path and save command history */
-void closeShell(char **history);
+void closeShell(char **history, int hIndex);
 
-/* Initialise or clear the history array */
+/* Initialise the history array */
 int initialiseHistory(char **history);
+
+/* Clear the history array */
+int clearHistory(char **history);
 
 /* Return if the command was a history call */
 int isHistory(char *command, int hIndex);
