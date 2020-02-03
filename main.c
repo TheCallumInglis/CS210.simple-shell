@@ -85,7 +85,7 @@ int main(int argc, char const *argv[]) {
              */
             } else if (command[strlen(command)-1] != '\n') {
                 printf("\n");
-                closeShell();
+                closeShell(history);
             }
 
             /* Check if this is a history invocation
@@ -162,7 +162,7 @@ int main(int argc, char const *argv[]) {
         /* EOF, End program. Also handles Ctrl+D */
         } else {
             printf("\n");
-            closeShell();
+            closeShell(history);
         }
     }
 }
@@ -261,7 +261,7 @@ void displayTokens(int tIndex, char *tokens[]) {
 
         /* Exit Program */
         if (strcmp(tokens[0], "exit") == 0) {
-            closeShell();
+            closeShell(history);
 
         /* Add a path to environmental PATH variable */
         } else if (strcmp(tokens[0], "setpath") == 0) {
@@ -539,14 +539,33 @@ void displayTokens(int tIndex, char *tokens[]) {
  * Function closeShell
  * ----------------------
  * Restore original PATH and HOME, this was stored in the startShell() function
+ * Save command history
  * Display closing message to user
  * Exit program
  */
-void closeShell(){
+void closeShell(char **history){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
 
     //@TODO Save History
+    FILE *fp = fopen("cmdHistory.hist_list", "w"); /* Open a new file to write history to */
+
+    int i = 0;
+    while(history[i] != NULL || i < MAX_HISTORY){
+        fprintf(fp, "[%i]: %s\n", i, history[i]);
+        i++;
+    }
+
+    fclose(fp); /* Close file stream */
+
+    /*TESTING
+    FILE *fpT = fopen ("cmdHistory.hist_list", "r");
+    char buffer[255];
+    fgets(buffer, 255, fpT);
+    printf("%s\n", buffer);
+    fclose(fpT);
+    /*TESTING*/
+
     //@TODO Save Aliases
 
     printf("Exiting shell... Goodbye!\n"); /* Closing message */
