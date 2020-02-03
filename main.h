@@ -1,6 +1,6 @@
 #include "constants.h"
 
-/* TODO solution for global variables */
+/* TEMPORARILY GLOBAL */
 char* originalPATH; // PATH variable before the Simple Shell starts up
 char* originalHOME; // Home directory before the Simple Shell starts up
 
@@ -20,7 +20,7 @@ void displayTokens(int tIndex, char *tokens[]);
 void processCommand(int n, char *tokens[], char **history, int *hIndex);
 
 /* Handles startup processes for the shell */
-void startShell();
+void startShell(char** history, int* hIndex);
 
 /* Add new directory to the environmental variable PATH*/
 void setPath(char *newPath);
@@ -34,11 +34,14 @@ void cd(char *filepath);
 /* Returns the current working directory */
 char *printCwd();
 
-/* Close the Simple Shell and restore path */
-void closeShell();
+/* Close the Simple Shell, restore path and save command history */
+void closeShell(char **history);
 
-/* Initialise or clear the history array */
-int initialiseHistory(int hIndex, char **history);
+/* Initialise the history array */
+int initialiseHistory(char **history);
+
+/* Clear the history array */
+int clearHistory(char **history);
 
 /* Return if the command was a history call */
 int isHistory(char *command, int hIndex);
@@ -51,9 +54,3 @@ void sethome(char *dir);
 
 /* Display the users home directory */
 void gethome();
-
-/* Save the shell's history to a file */
-void saveHist(char **history);
-
-/* Load the shell's from a file */
-char** loadHist();
