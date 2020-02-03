@@ -38,9 +38,9 @@
 int main(int argc, char const *argv[]) {
 
     /* Initialise variables for reading user input */
-    char command[MAX_COMMAND_LENGTH]; // Input buffer to read command entered by the user
-    char *tokens[T_MAX]; // Array of input tokens (Individual commands)
-    int tIndex; // Number of tokens entered per command. Points to where next token should be placed in *tokens[]
+    char command[MAX_COMMAND_LENGTH]; /* Input buffer to read command entered by the user */
+    char *tokens[T_MAX]; /* Array of input tokens (Individual commands) */
+    int tIndex; /* Number of tokens entered per command. Points to where next token should be placed in *tokens[] */
 
     /* Initialise History */
     char **history = malloc(MAX_HISTORY * sizeof(char*)); // Array to store last 20 commands entered by user
@@ -137,7 +137,7 @@ int main(int argc, char const *argv[]) {
 
                 /* Copy command into history */
                 strcpy(history[hIndex], command);
-                hIndex = (hIndex + 1) % (MAX_HISTORY); // Increment index for the next command
+                hIndex = (hIndex + 1) % (MAX_HISTORY); /* Increment index for the next command */
             }
 
             /* Parse user input - Split up into tokens
@@ -152,7 +152,7 @@ int main(int argc, char const *argv[]) {
             // @TODO Check if tockens[0] is alias
 
             /* Display each token - Stage 1 Testing */
-            // displayTokens(tIndex, tokens);
+            /* displayTokens(tIndex, tokens); */
 
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens, history, &hIndex);
@@ -209,11 +209,11 @@ void clearBuffer(char command[]) {
  */
 int parseInput(char command[], int tIndex, char *tokens[]) {
 
-    tIndex = 0; // Initialise token index
-    tokens[tIndex] = strtok(command, DELIMITERS); // Take the first token from input
+    tIndex = 0; /* Initialise token index */
+    tokens[tIndex] = strtok(command, DELIMITERS); /* Take the first token from input */
 
-    while(tokens[tIndex] != NULL) { // The last token will be NULL, keep reading tokens until we get to the last one
-        tIndex++; // Increment number of tokens
+    while(tokens[tIndex] != NULL) { /* The last token will be NULL, keep reading tokens until we get to the last one */
+        tIndex++; /* Increment number of tokens */
 
         /* There are now more tokens than we have space for */
         if (tIndex > T_MAX) {
@@ -222,7 +222,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
             break;
         }
 
-        tokens[tIndex] = strtok(NULL, DELIMITERS); // Take next token from the input and add to tokens array
+        tokens[tIndex] = strtok(NULL, DELIMITERS); /* Take next token from the input and add to tokens array */
     }
     return tIndex;
 }
@@ -286,7 +286,7 @@ void displayTokens(int tIndex, char *tokens[]) {
         /* Not a command that we have defined, try to execute it as a system command */
         } else {
             /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
-            id_t pid = fork(); // Process ID
+            id_t pid = fork(); /* Process ID */
 
             /* Something has went wrong with the new process */
             if (pid < 0) {
@@ -307,7 +307,7 @@ void displayTokens(int tIndex, char *tokens[]) {
                  * error with the command. execvp will set errno to indicate the error, but will not return the error
                  * that was encountered.
                  */
-                if (execvp(tokens[0], tokens) == -1) { // Execute command, with arguments. Returns -1 on error
+                if (execvp(tokens[0], tokens) == -1) { /* Execute command, with arguments. Returns -1 on error */
                     printf("[ERROR] That command was not found: %s\n", tokens[0]);
                 }
 
@@ -336,7 +336,7 @@ void displayTokens(int tIndex, char *tokens[]) {
      originalPATH = getPath();
      originalHOME = getenv("HOME");
 
-     cd(NULL); // Navigate to users' home directory, NULL specifies home dir
+     cd(NULL); /* Navigate to users' home directory, NULL specifies home dir */
 
      *hIndex = initialiseHistory(history); // Initialise history array and load history from file (if one exists)
 
@@ -364,20 +364,20 @@ void displayTokens(int tIndex, char *tokens[]) {
 
          /* User could have entered ./Path/To/Dir */
          if (strlen(newPath) > 2) {
-             char *current = (char *) malloc(MAX_PATH); // Allocate memory for current directory
-             getcwd(current, MAX_PATH); // set current to cwd
+             char *current = (char *) malloc(MAX_PATH); /* Allocate memory for current directory */
+             getcwd(current, MAX_PATH); /* set current to cwd */
 
-             char *dir = (char *) malloc(sizeof(newPath)); // Allocate memory for the directory path (Without current dir)
-             dir = &newPath[1]; // Set path to newPath, but remove the leading ., keep the leading /
+             char *dir = (char *) malloc(sizeof(newPath)); /* Allocate memory for the directory path (Without current dir) */
+             dir = &newPath[1]; /* Set path to newPath, but remove the leading ., keep the leading / */
 
-             newPath = (char *) malloc(sizeof(current) + sizeof(dir)); // Allocate memory for the current dir + dir
-             strcpy(newPath, current); // current dir
-             strcat(newPath, dir); // Path within home dir
+             newPath = (char *) malloc(sizeof(current) + sizeof(dir)); /* Allocate memory for the current dir + dir */
+             strcpy(newPath, current); /* current dir */
+             strcat(newPath, dir); /* Path within home dir */
 
          /* User has entered . or ./, find current directory and set this to newPath */
          } else {
-             newPath = (char *) malloc(MAX_PATH); // Allocate memory for current path
-             getcwd(newPath, MAX_PATH); // Update newPath to the current working directory
+             newPath = (char *) malloc(MAX_PATH); /* Allocate memory for current path */
+             getcwd(newPath, MAX_PATH); /* Update newPath to the current working directory */
          }
 
      /* Adding something relative to the home directory to path */
@@ -387,17 +387,17 @@ void displayTokens(int tIndex, char *tokens[]) {
          if (strlen(newPath) > 2) {
              char *current = getenv("HOME");
 
-             char *dir = (char *) malloc(sizeof(newPath)); // Allocate memory for the directory path (Without current dir)
-             dir = &newPath[1]; // Set path to newPath, but remove the leading ., keep the leading /
+             char *dir = (char *) malloc(sizeof(newPath)); /* Allocate memory for the directory path (Without current dir) */
+             dir = &newPath[1]; /* Set path to newPath, but remove the leading ., keep the leading / */
 
-             newPath = (char *) malloc(sizeof(current) + sizeof(dir)); // Allocate memory for the current dir + dir
-             strcpy(newPath, current); // current dir
-             strcat(newPath, dir); // Path within home dir
+             newPath = (char *) malloc(sizeof(current) + sizeof(dir)); /* Allocate memory for the current dir + dir */
+             strcpy(newPath, current); /* current dir */
+             strcat(newPath, dir); /* Path within home dir */
 
              /* User has entered . or ./, find current directory and set this to newPath */
          } else {
-             newPath = (char *) malloc(MAX_PATH); // Allocate memory for current path
-             getcwd(newPath, MAX_PATH); // Update newPath to the current working directory
+             newPath = (char *) malloc(MAX_PATH); /* Allocate memory for current path */
+             getcwd(newPath, MAX_PATH); /* Update newPath to the current working directory */
          }
      }
 
@@ -453,7 +453,7 @@ void displayTokens(int tIndex, char *tokens[]) {
      setenv("PATH", buffer, 1);
 
      /* Display the new PATH */
-     printf("Path has been updated to: %s\n",  getPath()); // Debug
+     printf("Path has been updated to: %s\n",  getPath()); // TODO Debug
  }
 
  /**
@@ -504,10 +504,10 @@ void displayTokens(int tIndex, char *tokens[]) {
          /* We will concatenate the users' home dir and new filepath @TODO See note about about what we consider homedir, originalHOME or current homedir? If latter, then make function to retrieve homedir */
          char *home = malloc(sizeof(originalHOME) + sizeof(filepath));
 
-         strcpy(home, originalHOME); // Copy the users' home directory @TODO See above
-         strcat(home, filepath); // Concatenate the target directory relative to home directory
+         strcpy(home, originalHOME); /* Copy the users' home directory @TODO See above */
+         strcat(home, filepath); /* Concatenate the target directory relative to home directory */
 
-         return cd(home); // Return recursive call to go to this directory
+         return cd(home); /* Return recursive call to go to this directory */
 
      /* Handle the case of "cd .", which shouldn't do anything */
      } else if (filepath[0] == '.' && strlen(filepath) == 1) {
@@ -516,7 +516,7 @@ void displayTokens(int tIndex, char *tokens[]) {
      /* Change to this directory */
      } else {
          /* Try to open the path passed in by the user */
-         if (opendir(filepath) == NULL) { // Failed to open, display error from errno and return
+         if (opendir(filepath) == NULL) { /* Failed to open, display error from errno and return */
              perror("Error");
              return;
          }
@@ -551,16 +551,16 @@ void closeShell(char **history){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
 
-    //@TODO Save History
-    FILE *fp = fopen("cmdHistory.hist_list", "w"); /* Open a new file to write history to */
+    /* Save history to file */
+    FILE *historyFP = fopen("cmdHistory.hist_list", "w"); /* Open a new file to write the history to, if the file already exists, its content is erased and it is treated as a new empty file*/
 
     int i = 0;
     while(history[i] != NULL || i < MAX_HISTORY){
-        fprintf(fp, "[%i]: %s\n", i, history[i]);
+        fprintf(historyFP, "[%i]: %s\n", i+1, history[i]);
         i++;
     }
 
-    fclose(fp); /* Close file stream */
+    fclose(historyFP); /* Close file stream */
 
     //@TODO Save Aliases
 
@@ -643,14 +643,14 @@ int isHistory(char *command, int hIndex) {
 
     /* !-<no> - Re-run command <no> characters ago */
     } else if (command[1] == '-' && strlen(command) > 3) {
-        char *c = &command[2]; // Take off the first 2 characters of command (!-)
-        int minus = 0; // Number of steps back to take
+        char *c = &command[2]; /* Take off the first 2 characters of command (!-) */
+        int minus = 0; /* Number of steps back to take */
 
         /* Go through rest of !- command and store all of the numbers */
         while (*c) {
             if (isdigit(*c)) {
-                minus = minus * 10; // Move all digits left 1 place, i.e. make 1 into 10
-                minus += strtol(c, &c, 10); // Add on the most recent number found
+                minus = minus * 10; /* Move all digits left 1 place, i.e. make 1 into 10 */
+                minus += strtol(c, &c, 10); /* Add on the most recent number found */
 
             } else {
                 printf("[ERROR] That command was not found: %s"
@@ -658,21 +658,21 @@ int isHistory(char *command, int hIndex) {
                 return -2;
             }
 
-            c++; // Move onto next character
+            c++; /* Move onto next character */
         }
 
         return (hIndex - minus) % MAX_HISTORY;
 
     /* !<no> - Re-run the command at index <no> */
     } else if (strlen(command) > 2){
-        char *c = &command[1]; // Take off the first 2 characters of command (!-)
-        int index = 0; // Index of command to be run
+        char *c = &command[1]; /* Take off the first 2 characters of command (!-) */
+        int index = 0; /* Index of command to be run */
 
         /* Go through rest of !- command and store all of the numbers */
         while (*c) {
             if (isdigit(*c)) {
-                index = index * 10; // Move all digits left 1 place, i.e. make 1 into 10
-                index += strtol(c, &c, 10); // Add on the most recent number found
+                index = index * 10; /* Move all digits left 1 place, i.e. make 1 into 10 */
+                index += strtol(c, &c, 10); /* Add on the most recent number found */
 
             } else {
                 printf("[ERROR] That command was not found: %s"
@@ -680,7 +680,7 @@ int isHistory(char *command, int hIndex) {
                 return -2;
             }
 
-            c++; // Move onto next character
+            c++; /* Move onto next character */
         }
 
         if (index >= 0 && index <= MAX_HISTORY) {
@@ -692,7 +692,7 @@ int isHistory(char *command, int hIndex) {
             return -2;
         }
 
-    } else { // Invalid
+    } else { /* Invalid */
         printf("[ERROR] That command was not found: %s"
                "  Perhaps you meant to pass in a history number? e.g. !<no>\n", command);
         return -2;
@@ -711,10 +711,10 @@ int isHistory(char *command, int hIndex) {
 void dispHistory(int hIndex, char **history) {
     printf(" = Command History =\n");
 
-    int start = hIndex; // hIndex points to the next element in the array
-    int c = 0; // Count the number of tokens that we have displayed
+    int start = hIndex; /* hIndex points to the next element in the array */
+    int c = 0; /* Count the number of tokens that we have displayed */
 
-    while (c < MAX_HISTORY) { // Stop when we have displayed the max number of items that could be in history
+    while (c < MAX_HISTORY) { /* Stop when we have displayed the max number of items that could be in history */
         /* If there is a command, then display it */
 
         if (strtok(history[start], "\n") != NULL) {
