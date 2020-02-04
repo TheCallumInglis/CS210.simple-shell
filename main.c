@@ -365,7 +365,6 @@ void displayTokens(int tIndex, char *tokens[]) {
  *
  * hIndex: The index that will hold the next command in history array
  * **history: The array that will hold previous commands entered by the user
- *  @TODO make originalPATH and originalHOME local variables passed into startShell from Main
  */
  void startShell(char** history, int* hIndex) {
      originalPATH = getPath();
@@ -556,7 +555,7 @@ void displayTokens(int tIndex, char *tokens[]) {
   *
   * *filepath: new directory (Note, this could also be ../ or ./)
   *
-  * @TODO Issue 5 - Handle extra arguments such as -P
+  * @TODO Issue 5 - Handle extra flags such as -P - Awaiting response from John
   */
  void cd(char *filepath) {
 
@@ -708,7 +707,6 @@ int initialiseHistory(char **history) {
  * Clears the history array
  *
  * Returns index where next command should be stored
- * @todo should we empty the history file as well?
  */
  int clearHistory(char **history) {
 
@@ -773,6 +771,16 @@ int isHistory(char *command, int hIndex) {
             c++; /* Move onto next character */
         }
 
+        /* Out of range */
+        if (minus >= 20) {
+            red();
+            printf("[ERROR] ");
+            colourReset();
+            printf("That command was not found: %s"
+                   "  Please enter a number between 0 and %d\n", command, MAX_HISTORY - 1);
+            return -2;
+        }
+
         if (hIndex - minus < 0) { // Ensure we are not returning an index < 0
             return hIndex - minus + MAX_HISTORY;
         } else {
@@ -804,7 +812,7 @@ int isHistory(char *command, int hIndex) {
             c++; /* Move onto next character */
         }
 
-        if (index >= 0 && index <= MAX_HISTORY) {
+        if (index >= 0 && index < MAX_HISTORY) {
             return index;
 
         } else {
@@ -812,7 +820,7 @@ int isHistory(char *command, int hIndex) {
             printf("[ERROR] ");
             colourReset();
             printf("That command was not found: %s"
-                   "  Please enter a number between 0 and %d\n", command, MAX_HISTORY);
+                   "  Please enter a number between 0 and %d\n", command, MAX_HISTORY - 1);
             return -2;
         }
 
