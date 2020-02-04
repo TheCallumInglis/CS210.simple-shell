@@ -62,3 +62,10 @@ for stage 1 but not required for any subsequent stages.
 
 31/01/2020: Minor correction
 * `setpath` also now supports a user typing `setpath ~`, `setpath ~/` and `setpath ~/Path/In/Home/Dir` as well as displaying the path to be added`
+
+04/02/2020: Stage 6 Completed
+* Added `gethome` and `sethome` methods
+* Added colour to terminal
+* Fixed malloc issues when not allocating correct amount of space for checking a new path is valid
+* Implemented Stage 6
+* History saved to .hist_list in the users' home directory.

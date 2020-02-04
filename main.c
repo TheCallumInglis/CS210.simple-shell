@@ -76,7 +76,10 @@ int main(int argc, char const *argv[]) {
              * contain the \n at the end, but the input will be of a valid length
              */
             if (command[strlen(command)-1] != '\n' && strlen(command) > MAX_COMMAND_LENGTH - 2) {
-                printf("[ERROR] Input too long. The maximum command length is %i, please try again.\n\n", MAX_COMMAND_LENGTH - 2);
+                red();
+                printf("[ERROR] ");
+                colourReset();
+                printf("Input too long. The maximum command length is %i, please try again.\n\n", MAX_COMMAND_LENGTH - 2);
                 clearBuffer(command); /* Clear the input buffer before we ask for the next input */
                 continue; /* Can't execute this command, so ask user for next input */
 
@@ -118,7 +121,10 @@ int main(int argc, char const *argv[]) {
 
                 /* History[rerunIndex] is empty, display error then prompt user for next input */
                 } else {
-                    printf("[ERROR] Invalid history call. Please use \"history\" to view commands currently saved in shell history\n");
+                    red();
+                    printf("[ERROR] ");
+                    colourReset();
+                    printf("Invalid history call. Please use \"history\" to view commands currently saved in shell history\n");
                     continue;
                 }
 
@@ -230,9 +236,10 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
         /* There are now more tokens than we have space for */
         if (tIndex > T_MAX) {
             yellow();
-            printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
-                    T_MAX + 1);
+            printf("[Warning] ");
             colourReset();
+            printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
+                    T_MAX);
             break;
         }
 
@@ -281,7 +288,15 @@ void displayTokens(int tIndex, char *tokens[]) {
 
         /* Display the current stage of environmental PATH variable */
         } else if (strcmp(tokens[0], "getpath") == 0) {
-            printf("Current path is: %s\n", getPath());
+            displayPath();
+
+        /* Set the users' home directory */
+        } else if (strcmp(tokens[0], "sethome") == 0) {
+            setHome(tokens[1]);
+
+        /* Display the current users home directory */
+        } else if (strcmp(tokens[0], "gethome") == 0) {
+            displayHome();
 
         /* Change directory
          * @TODO Issue 5
@@ -304,7 +319,10 @@ void displayTokens(int tIndex, char *tokens[]) {
 
             /* Something has went wrong with the new process */
             if (pid < 0) {
-                printf("[ERROR] Error spawning child process...\n");
+                red();
+                printf("[ERROR] ");
+                colourReset();
+                printf("Error spawning child process...\n");
 
             /* Child process */
             } else if (pid == 0) {
@@ -383,29 +401,8 @@ void displayTokens(int tIndex, char *tokens[]) {
          return;
      }
 
-     /* Adding the current directory to path */
-     if (newPath[0] == '.') {
-
-         /* User could have entered ./Path/To/Dir */
-         if (strlen(newPath) > 2) {
-             char *current = (char *) malloc(MAX_PATH); /* Allocate memory for current directory */
-             getcwd(current, MAX_PATH); /* set current to cwd */
-
-             char *dir = (char *) malloc(sizeof(newPath)); /* Allocate memory for the directory path (Without current dir) */
-             dir = &newPath[1]; /* Set path to newPath, but remove the leading ., keep the leading / */
-
-             newPath = (char *) malloc(sizeof(current) + sizeof(dir)); /* Allocate memory for the current dir + dir */
-             strcpy(newPath, current); /* current dir */
-             strcat(newPath, dir); /* Path within home dir */
-
-         /* User has entered . or ./, find current directory and set this to newPath */
-         } else {
-             newPath = (char *) malloc(MAX_PATH); /* Allocate memory for current path */
-             getcwd(newPath, MAX_PATH); /* Update newPath to the current working directory */
-         }
-
      /* Adding something relative to the home directory to path */
-     } else if (newPath[0] == '~') {
+     if (newPath[0] == '~') {
 
          /* User could have entered ~/Path/To/Dir */
          if (strlen(newPath) > 2) {
@@ -499,6 +496,35 @@ void displayTokens(int tIndex, char *tokens[]) {
  }
 
  /**
+  * Function displayPath
+  * --------------------
+  * Display the current path
+  */
+ void displayPath() {
+     blue();
+     printf("[Info] ");
+     colourReset();
+     printf("Current path is: %s\n", getPath());
+ }
+
+ /**
+  * Function sethome
+  * ----------------
+  * @param dir The new home directory
+  */
+ void setHome(char *dir) {
+     if (dir != NULL) {
+         setenv("HOME", dir, 1);
+         blue();
+         printf("[Info] ");
+         colourReset();
+         printf("Home directory has been updated to: %s\n", getHome());
+     } else {
+         printf("[Error] You must specify a directory!\n");
+     }
+ }
+
+ /**
   * Function getHome
   * ----------------
   * Return the current environmental home directory as a string (Char pointer)
@@ -506,6 +532,18 @@ void displayTokens(int tIndex, char *tokens[]) {
   */
  char *getHome() {
      return getenv("HOME");
+ }
+
+ /**
+ * Function displayHome
+ * --------------------
+ * Display the users home directory
+ */
+ void displayHome() {
+     blue();
+     printf("[Info] ");
+     colourReset();
+     printf("Current home directory is: %s\n", getHome());
  }
 
  /**
@@ -810,7 +848,7 @@ void dispHistory(int hIndex, char **history) {
         /* If there is a command, then display it */
 
         if (strtok(history[start], "\n") != NULL) {
-            printf(" \\ [%i]: %s\n", start, strtok(history[start], "\n"));
+            printf(" %i\t%s\n", start, strtok(history[start], "\n"));
         }
 
         /* Increment the index we are now looking at */

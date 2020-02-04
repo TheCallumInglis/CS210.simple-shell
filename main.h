@@ -28,6 +28,9 @@ void setPath(char *newPath);
 /* Return the current PATH */
 char *getPath();
 
+/* Display the current path */
+void displayPath();
+
 /* Change the working directory */
 void cd(char *filepath);
 
@@ -50,7 +53,10 @@ int isHistory(char *command, int hIndex);
 void dispHistory(int hIndex, char **history);
 
 /* Set the users home directory and navigate there */
-void sethome(char *dir);
+void setHome(char *dir);
 
-/* Display the users home directory */
+/* Return the users home directory */
 char *getHome();
+
+/* Display the users' home directory */
+void displayHome();
