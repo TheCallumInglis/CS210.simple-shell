@@ -261,7 +261,7 @@ void displayTokens(int tIndex, char *tokens[]) {
  * *hIndex: Pointer to index of next command to be stored in history (Pointer as we may update it in this function)
  */
  void processCommand(int n, char *tokens[], char **history, int *hIndex) {
-
+        int i = 0;
         /* Exit Program */
         if (strcmp(tokens[0], "exit") == 0) {
             closeShell();
@@ -286,10 +286,13 @@ void displayTokens(int tIndex, char *tokens[]) {
 
         } else if (tokens[0][0], "alias") {
 
-                Alias[0][0] = tokens[1];
-                Alias[0][1] = tokens[2];
-                printf("%s", Alias[0][0]);
-                printf(" %s\n", Alias[0][1]);
+            Alias[i][0] = tokens[1];
+            Alias[i][1] = tokens[2];
+
+
+            printf("%s", Alias[i][0]);
+            printf(" %s\n", Alias[i][1]);
+            i++;
 
         /* Clear all commands from history */
         } else if (strcmp(tokens[0], "clearhistory") == 0) {
