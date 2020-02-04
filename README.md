@@ -12,7 +12,4 @@ Compile and run with the [GCC](https://gcc.gnu.org/) compiler: `gcc main.c main.
 |----------	|------------------	|
 | `exit`   	| Exit the program 	|
 | `Ctrl+D` 	| Exit the program 	|
-| `getpath`	| Print system path |
-| `setpath` | Set system path   |
-| `gethome` | Print the home directory |
 | Note:|You can also enter any system command and this will be executed as an external process

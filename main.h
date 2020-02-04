@@ -1,9 +1,5 @@
 #include "constants.h"
 
-/* TEMPORARILY GLOBAL */
-char* originalPATH; // PATH variable before the Simple Shell starts up
-char* originalHOME; // Home directory before the Simple Shell starts up
-
 /* Display prompt to the user */
 void prompt();
 
@@ -22,26 +18,5 @@ void processCommand(int n, char *tokens[]);
 /* Handles startup processes for the shell */
 void startShell();
 
-/* Add new directory to the environmental variable PATH*/
-void setPath(char *newPath);
-
-/* Return the current PATH */
-char *getPath();
-
-/* Display the current path */
-void displayPath();
-
-/* Returns the current working directory */
-char *printCwd();
-
 /* Close the Simple Shell, restore path */
 void closeShell();
-
-/* Set the users home directory and navigate there */
-void setHome(char *dir);
-
-/* Return the users home directory */
-char *getHome();
-
-/* Display the users' home directory */
-void displayHome();

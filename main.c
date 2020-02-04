@@ -13,7 +13,6 @@
 
     Stage 1 - Prompt user, and read and parse user input, exit shell and initialise the working directory
     Stage 2 - Executing external commands
-    Stage 3 - Setting the current directory to Home, and getting and setting the path
 */
 
 #include <stdio.h>
@@ -172,30 +171,12 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  *
  * n: Number of tokens (commands) entered
  * *tokens[]: Pointer to array of tokens (commands) entered by the user
- * **history: Pointer to String array of last executed commands
- * *hIndex: Pointer to index of next command to be stored in history (Pointer as we may update it in this function)
  */
  void processCommand(int n, char *tokens[]) {
 
         /* Exit Program */
         if (strcmp(tokens[0], "exit") == 0) {
             closeShell();
-
-        /* Add a path to environmental PATH variable */
-        } else if (strcmp(tokens[0], "setpath") == 0) {
-            setPath(tokens[1]);
-
-        /* Display the current stage of environmental PATH variable */
-        } else if (strcmp(tokens[0], "getpath") == 0) {
-            displayPath();
-
-        /* Set the users' home directory */
-        } else if (strcmp(tokens[0], "sethome") == 0) {
-            setHome(tokens[1]);
-
-        /* Display the current users home directory */
-        } else if (strcmp(tokens[0], "gethome") == 0) {
-            displayHome();
 
         /* Not a command that we have defined, try to execute it as a system command */
         } else {
@@ -243,16 +224,9 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  * Function: startShell
  * --------------------
  * Handles startup processes for the shell:
- *  - Stores the PATH & HOME environmental variables so we can restore when exiting program
- *  - Navigate to users' home directory
  *  - Displays a welcome message
  */
  void startShell() {
-     originalPATH = getPath();
-     originalHOME = getHome();
-
-     chdir(getHome()); /* Navigate to users' home directory, NULL specifies home dir */
-
      yellow();
      printf("=======================\n"
             "Welcome to Simple Shell\n"
@@ -260,193 +234,13 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
      colourReset();
  }
 
- /**
-  * Function setPath
-  * ----------------
-  * Adds a directory to the system PATH
-  * Checks that the directory does not already exist in path, if it does then the directory is not added
-  *
-  * *newPath: String for the new directory to be added to the path
-  */
- void setPath(char *newPath){
-     /* Check a path has been passed in */
-     if (newPath == NULL) {
-         red();
-         printf("[Error] ");
-         colourReset();
-         printf("You must specify a path\n");
-
-         return;
-     }
-
-     /* Adding something relative to the home directory to path */
-     if (newPath[0] == '~') {
-
-         /* User could have entered ~/Path/To/Dir */
-         if (strlen(newPath) > 2) {
-             char *current = getHome();
-
-             char *dir = (char *) malloc(sizeof(newPath)); /* Allocate memory for the directory path (Without current dir) */
-             dir = &newPath[1]; /* Set path to newPath, but remove the leading ., keep the leading / */
-
-             newPath = (char *) malloc(sizeof(current) + sizeof(dir)); /* Allocate memory for the current dir + dir */
-             strcpy(newPath, current); /* current dir */
-             strcat(newPath, dir); /* Path within home dir */
-
-             /* User has entered . or ./, find current directory and set this to newPath */
-         } else {
-             newPath = (char *) malloc(MAX_PATH); /* Allocate memory for current path */
-             getcwd(newPath, MAX_PATH); /* Update newPath to the current working directory */
-         }
-     }
-
-     printf("Adding: %s to path\n", newPath);
-
-     /* Check if path exists on system, can we read from it? */
-     if(access(newPath, R_OK) != 0) {
-         red();
-         printf("[ERROR] ");
-         colourReset();
-         printf("Path \"%s\" doesn't exist, or you do not have read access.\n", newPath);
-
-         return;
-     }
-
-     /* Remove / from end of path if it exists */
-     if (newPath[strlen(newPath)-1] == '/' && strlen(newPath) > 1) {
-         newPath[strlen(newPath)-1] = 0;
-     }
-
-     /* Check if the new path already exists in path.
-      * The idea here is to add a colon to either end of the PATH variable, i.e. :PATH:, and newPath, i.e. :newPath:
-      * and then check if :newPath: exists in :PATH:
-      * If it does exist, then tell user this is the case, otherwise add the new path
-      */
-
-     /* Allocate memory for the current PATH plus space for two characters ":" */
-     char pathCompare[strlen(getPath()) + 2];
-     strcpy(pathCompare, ":");
-     strcpy(pathCompare, getPath());
-     strcat(pathCompare, ":");
-
-     /* Allocate memory for the new PATH variable plus space for two characters ":" */
-     char newPathCompare[strlen(newPath) + 2];
-     strcpy(newPathCompare, ":");
-     strcpy(newPathCompare, newPath);
-     strcat(newPathCompare, ":");
-
-     /* Perform comparison, returns pointer if newPath found in PATH */
-     if(strstr(pathCompare, newPathCompare) != NULL) {
-         yellow();
-         printf("[WARNING] ");
-         colourReset();
-
-         printf("%s already exists in PATH\n", newPath);
-         return;
-     }
-
-     /* Append newPath to the current PATH, the result should be "PATH:newPath"
-      * We need a buffer with enough space to store this, copy & concatenate the PATH, :, and newPath together
-      * then set the new path using setenv.
-      */
-     char *buffer = malloc(strlen(getPath()) + strlen(newPath) + 1);
-
-     /* Concatenate the new path onto the PATH variable */
-     strcpy(buffer, getPath());
-     strcat(buffer, ":");
-     strcat(buffer, newPath);
-
-     /* Set the new PATH Variable */
-     setenv("PATH", buffer, 1);
-
-     /* Display the new PATH */
-     printf("Path has been updated to: %s\n",  getPath());
- }
-
- /**
-  * Function getPath
-  * ----------------
-  * Return the current environmental path as a string (Char pointer)
-  */
- char *getPath() {
-     return getenv("PATH");
- }
-
- /**
-  * Function displayPath
-  * --------------------
-  * Display the current path
-  */
- void displayPath() {
-     blue();
-     printf("[Info] ");
-     colourReset();
-     printf("Current path is: %s\n", getPath());
- }
-
- /**
-  * Function sethome
-  * ----------------
-  * @param dir The new home directory
-  */
- void setHome(char *dir) {
-     if (dir != NULL) {
-         setenv("HOME", dir, 1);
-         blue();
-         printf("[Info] ");
-         colourReset();
-         printf("Home directory has been updated to: %s\n", getHome());
-     } else {
-         printf("[Error] You must specify a directory!\n");
-     }
- }
-
- /**
-  * Function getHome
-  * ----------------
-  * Return the current environmental home directory as a string (Char pointer)
-  * @return
-  */
- char *getHome() {
-     return getenv("HOME");
- }
-
- /**
- * Function displayHome
- * --------------------
- * Display the users home directory
- */
- void displayHome() {
-     blue();
-     printf("[Info] ");
-     colourReset();
-     printf("Current home directory is: %s\n", getHome());
- }
-
- /**
-  * Function printCwd
-  * -----------------
-  * Returns the current working directory
-  * MAX_PATH defined as maximum length of filepath we can display
-  */
- char *printCwd() {
-     char cwd[MAX_PATH];
-     return getcwd(cwd, MAX_PATH);
- }
-
 /**
  * Function closeShell
  * ----------------------
- * Restore original PATH and HOME, this was stored in the startShell() function
  * Display closing message to user
  * Exit program
  */
 void closeShell(char **history, int hIndex) {
-     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
-     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
-
-     chdir(getHome());
-
      blue();
      printf("[Info] ");
      colourReset();
