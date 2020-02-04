@@ -5,7 +5,6 @@
     Assumptions:
         - Each command (line) is at most 512 characters long (As per the spec)
         - There is a maximum number of tokens that can be used in an input, as the array of tIndex commands is static in size. This is set to 50 tokens (As per the spec)
-        - We will store the last 20 commands in a history array
 
     Important Info:
         - Ctrl+D will invoke EOF, EOF will be interpreted as NULL when using fgets(). Therefore to detect Ctrl+D we must check if fgets() == NULL
@@ -15,7 +14,6 @@
     Stage 1 - Prompt user, and read and parse user input, exit shell and initialise the working directory
     Stage 2 - Executing external commands
     Stage 3 - Setting the current directory to Home, and getting and setting the path
-    Stage 4 - Allow users to change directory
 */
 
 #include <stdio.h>
@@ -24,9 +22,7 @@
 
 #include <sys/types.h> /* Forking */
 #include <sys/wait.h> /* Forking */
-#include <unistd.h> /* Forking, change directory */
-#include <dirent.h> /* CD Directory */
-#include <errno.h> /* CD Directory */
+#include <unistd.h> /* Forking */
 
 #include "main.h" /* Function declarations */
 #include "colours.h" /* Format the terminal output */
@@ -80,9 +76,7 @@ int main(int argc, char const *argv[]) {
                 closeShell();
             }
 
-            /* Parse user input - Split up into tokens
-             * Returns the number of tokens entered by the user
-             */
+            /* Parse user input - Split up into tokens */
             tIndex = parseInput(command, tIndex, tokens);
 
             /* Ensure at least one token entered, if not, prompt user for next command */
@@ -103,20 +97,9 @@ int main(int argc, char const *argv[]) {
 /**
  * Function prompt
  * ----------------
- * Display a prompt to the user, including the current working directory
- *
- * If we are in the users' home directory, then display ~/ instead
+ * Display a prompt to the user
  */
 void prompt() {
-    char cwd[MAX_PATH];
-
-    green();
-    if (strcmp(getcwd(cwd, MAX_PATH), getHome()) == 0) {
-        printf("~/");
-    } else {
-        printf("%s", getcwd(cwd, MAX_PATH));
-    }
-
     blue();
     printf("%s", PROMPT);
     colourReset();
@@ -178,19 +161,6 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
 }
 
 /**
- * Function displayTokens
- * ----------------------
- * Display each token, surrounded by "", as per "Stage 1: Testing" in the spec
- *
- * tIndex: Number of tokens (commands) entered
- * *tokens[]: Pointer to array of tokens (commands) entered by the user
- */
-void displayTokens(int tIndex, char *tokens[]) {
-    for (int i = 0; i < tIndex; i++)
-        printf("  \"%s\"\n", tokens[i]);
-}
-
-/**
  * Function: processCommand
  * ------------------------
  * Based on the first token of the users' input, decide what action is to be performed
@@ -226,10 +196,6 @@ void displayTokens(int tIndex, char *tokens[]) {
         /* Display the current users home directory */
         } else if (strcmp(tokens[0], "gethome") == 0) {
             displayHome();
-
-        /* Change directory */
-        } else if (strcmp(tokens[0], "cd") == 0) {
-            cd(tokens[1]);
 
         /* Not a command that we have defined, try to execute it as a system command */
         } else {
@@ -285,7 +251,7 @@ void displayTokens(int tIndex, char *tokens[]) {
      originalPATH = getPath();
      originalHOME = getHome();
 
-     cd(NULL); /* Navigate to users' home directory, NULL specifies home dir */
+     chdir(getHome()); /* Navigate to users' home directory, NULL specifies home dir */
 
      yellow();
      printf("=======================\n"
@@ -458,65 +424,6 @@ void displayTokens(int tIndex, char *tokens[]) {
  }
 
  /**
-  * Function cd
-  * -----------
-  * Change the current working directory to filepath
-  *
-  * If filepath empty, "~" or "~/", go to users' home directory
-  * Otherwise, check valid directory and go to that directory, otherwise display error message from errno
-  *
-  * *filepath: new directory (Note, this could also be ../ or ./)
-  *
-  * @TODO Issue 5 - Handle extra flags such as -P - Awaiting response from John
-  */
- void cd(char *filepath) {
-
-     /* No filepath specified, go to users' home directory */
-     if (filepath == NULL) {
-         chdir(getHome());
-
-     /* User has typed in a directory that is relative to their home directory, such as "cd ~/Documents"
-      * Decide if we should go to their home directory (e.g. either "~" or "~/")
-      * or if we should go to a directory in their home directory, such as "~/Documents"
-      * Remove the leading tilda, then construct an absolute path for the new directory getHome()/Documents (in this
-      * example) and then return a recursive call to the cd function. This way we avoid repeating the same code to
-      * actually change the directory!
-      */
-     } else if (filepath[0] == '~') {
-         /* user has typed "cd ~/" or "~", go to their home directory */
-         if (strcmp(filepath, "~/") == 0 || strcmp(filepath, "~") == 0) {
-             return cd(NULL);
-         }
-
-         /* Remove the tilda (~) from the filepath by pointing filepath to second char in filepath */
-         filepath = &filepath[1];
-
-         /* We will concatenate the users' home dir and new filepath */
-         char *home = malloc(sizeof(getHome()) + sizeof(filepath));
-
-         strcpy(home, getHome()); /* Copy the users' home directory */
-         strcat(home, filepath); /* Concatenate the target directory relative to home directory */
-
-         return cd(home); /* Return recursive call to go to this directory */
-
-     /* Handle the case of "cd .", which shouldn't do anything */
-     } else if (filepath[0] == '.' && strlen(filepath) == 1) {
-         return;
-
-     /* Change to this directory */
-     } else {
-         /* Try to open the path passed in by the user */
-         if (opendir(filepath) == NULL) { /* Failed to open, display error from errno and return */
-             perror("Error");
-             return;
-         }
-
-         /* Navigate to the path */
-         chdir(filepath);
-     }
- }
-
- /**
   * Function printCwd
   * -----------------
   * Returns the current working directory
@@ -537,7 +444,8 @@ void displayTokens(int tIndex, char *tokens[]) {
 void closeShell(char **history, int hIndex) {
      setenv("PATH", originalPATH, 1); /* Restore the original PATH */
      setenv("HOME", originalHOME, 1); /* Restore the original HOME */
-     cd(NULL); /* Navigate home */
+
+     chdir(getHome());
 
      blue();
      printf("[Info] ");

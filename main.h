@@ -31,9 +31,6 @@ char *getPath();
 /* Display the current path */
 void displayPath();
 
-/* Change the working directory */
-void cd(char *filepath);
-
 /* Returns the current working directory */
 char *printCwd();
 
