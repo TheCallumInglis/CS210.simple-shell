@@ -53,4 +53,4 @@ void dispHistory(int hIndex, char **history);
 void sethome(char *dir);
 
 /* Display the users home directory */
-void gethome();
+char *getHome();

@@ -20,8 +20,6 @@
     Stage 4 - Allow users to change directory
     Stage 5 - Store last 20 commands in history and allow users to re-run the commands
     Stage 6 - Persistent history - stores last 20 commands to a file on closing, reads the file and populates the history data structure on start up
-
-    @TODO free() wherever malloc used
 */
 
 #include <stdio.h>
@@ -49,6 +47,7 @@ int main(int argc, char const *argv[]) {
     /* Initialise History */
     char **history = malloc(MAX_HISTORY * sizeof(char*)); // Array to store last 20 commands entered by user
     int hIndex; // Index of where the next command should be stored in history array
+
     // @TODO Load aliases
 
     /* Initialise Shell */
@@ -153,10 +152,7 @@ int main(int argc, char const *argv[]) {
             if (tIndex == 0)
                 continue;
 
-            // @TODO Check if tockens[0] is alias
-
-            /* Display each token - Stage 1 Testing */
-            /* displayTokens(tIndex, tokens); */
+            // @TODO Check if tokens[0] is alias
 
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens, history, &hIndex);
@@ -173,15 +169,21 @@ int main(int argc, char const *argv[]) {
  * Function prompt
  * ----------------
  * Display a prompt to the user, including the current working directory
+ *
+ * If we are in the users' home directory, then display ~/ instead
  */
 void prompt() {
     char cwd[MAX_PATH];
+
     green();
-    printf("%s", getcwd(cwd, MAX_PATH));
+    if (strcmp(getcwd(cwd, MAX_PATH), getHome()) == 0) {
+        printf("~/");
+    } else {
+        printf("%s", getcwd(cwd, MAX_PATH));
+    }
 
     blue();
     printf("%s", PROMPT);
-
     colourReset();
 }
 
@@ -349,14 +351,17 @@ void displayTokens(int tIndex, char *tokens[]) {
  */
  void startShell(char** history, int* hIndex) {
      originalPATH = getPath();
-     originalHOME = getenv("HOME");
+     originalHOME = getHome();
 
      cd(NULL); /* Navigate to users' home directory, NULL specifies home dir */
 
      *hIndex = initialiseHistory(history); // Initialise history array and load history from file (if one exists)
 
-     printf("Welcome to Simple Shell\n"
+     yellow();
+     printf("=======================\n"
+            "Welcome to Simple Shell\n"
             "=======================\n");
+     colourReset();
  }
 
  /**
@@ -404,7 +409,7 @@ void displayTokens(int tIndex, char *tokens[]) {
 
          /* User could have entered ~/Path/To/Dir */
          if (strlen(newPath) > 2) {
-             char *current = getenv("HOME");
+             char *current = getHome();
 
              char *dir = (char *) malloc(sizeof(newPath)); /* Allocate memory for the directory path (Without current dir) */
              dir = &newPath[1]; /* Set path to newPath, but remove the leading ., keep the leading / */
@@ -444,7 +449,7 @@ void displayTokens(int tIndex, char *tokens[]) {
       */
 
      /* Allocate memory for the current PATH plus space for two characters ":" */
-//     char *pathCompare = (char *) malloc(sizeof(getPath()) *2);
+     // @todo error handling if too long for path? How about pathCompare[strlen(getPath()) + 2]?
      char pathCompare[MAX_PATH];
      strcpy(pathCompare, ":");
      strcpy(pathCompare, getPath());
@@ -494,6 +499,16 @@ void displayTokens(int tIndex, char *tokens[]) {
  }
 
  /**
+  * Function getHome
+  * ----------------
+  * Return the current environmental home directory as a string (Char pointer)
+  * @return
+  */
+ char *getHome() {
+     return getenv("HOME");
+ }
+
+ /**
   * Function cd
   * -----------
   * Change the current working directory to filepath
@@ -507,16 +522,14 @@ void displayTokens(int tIndex, char *tokens[]) {
   */
  void cd(char *filepath) {
 
-     /* No filepath specified, go to users' home directory
-      * @TODO should we be going to the users' original home directory? OR should we have a function that allows the user to update their homedir and point to that instead? After all, homedir will be restored when program exits
-      */
+     /* No filepath specified, go to users' home directory */
      if (filepath == NULL) {
-         chdir(originalHOME);
+         chdir(getHome());
 
      /* User has typed in a directory that is relative to their home directory, such as "cd ~/Documents"
       * Decide if we should go to their home directory (e.g. either "~" or "~/")
       * or if we should go to a directory in their home directory, such as "~/Documents"
-      * Remove the leading tilda, then construct an absolute path for the new directory OriginalHOME/Documents (in this
+      * Remove the leading tilda, then construct an absolute path for the new directory getHome()/Documents (in this
       * example) and then return a recursive call to the cd function. This way we avoid repeating the same code to
       * actually change the directory!
       */
@@ -529,10 +542,10 @@ void displayTokens(int tIndex, char *tokens[]) {
          /* Remove the tilda (~) from the filepath by pointing filepath to second char in filepath */
          filepath = &filepath[1];
 
-         /* We will concatenate the users' home dir and new filepath @TODO See note about about what we consider homedir, originalHOME or current homedir? If latter, then make function to retrieve homedir */
-         char *home = malloc(sizeof(originalHOME) + sizeof(filepath));
+         /* We will concatenate the users' home dir and new filepath */
+         char *home = malloc(sizeof(getHome()) + sizeof(filepath));
 
-         strcpy(home, originalHOME); /* Copy the users' home directory @TODO See above */
+         strcpy(home, getHome()); /* Copy the users' home directory */
          strcat(home, filepath); /* Concatenate the target directory relative to home directory */
 
          return cd(home); /* Return recursive call to go to this directory */
@@ -578,38 +591,42 @@ void displayTokens(int tIndex, char *tokens[]) {
 void closeShell(char **history, int hIndex){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
+    cd(NULL); /* Navigate home */
 
     /* Save history to file */
     FILE *historyFP = fopen(".hist_list", "w"); /* Open a new file to write the history to, if the file already exists, its content is erased and it is treated as a new empty file*/
 
-     int c = 0; /* Count the number of history items we have saved, such that we know once all have been displayed */
+    int c = 0; /* Count the number of history items we have saved, such that we know once all have been displayed */
 
-     while (c < MAX_HISTORY) { /* Stop when we have displayed the max number of items that could be in history */
+    while (c < MAX_HISTORY) { /* Stop when we have displayed the max number of items that could be in history */
 
-         /* If there is a command, then save it */
-         if (strtok(history[hIndex], "\n") != NULL) {
-             printf(" Saving %i: %s\n", hIndex + 1, history[hIndex]); /* (start+1) for history indexing from 1 */
-             fprintf(historyFP, "%s\n", history[hIndex]);
-         }
+        if (strtok(history[hIndex], "\n") != NULL) { /* If there is a command (That's not null), then save it */
+            fprintf(historyFP, "%s\n", history[hIndex]);
+        }
 
-         /* Increment the index we are now looking at */
-         hIndex = (hIndex + 1) % MAX_HISTORY;
-
-         /* Increment number of commands saved */
-         c++;
-     }
+        hIndex = (hIndex + 1) % MAX_HISTORY; /* Increment the index we are now looking at */
+        c++; /* Increment number of commands saved */
+    }
 
     fclose(historyFP); /* Close file stream */
 
+    blue();
+    printf("[Info] ");
+    colourReset();
+    printf("History saved to file\n");
+
     //@TODO Save Aliases
 
+    blue();
+    printf("[Info] ");
+    colourReset();
     printf("Exiting shell... Goodbye!\n"); /* Closing message */
     exit(0); /* End program */
 }
 
 /**
  * function initialiseHistory
- * ---------------------
+ * --------------------------
  * Allocate space to store a command at each index of the history array and
  * load commands from history file (if there is one)
  *
@@ -617,7 +634,7 @@ void closeShell(char **history, int hIndex){
  */
 int initialiseHistory(char **history) {
 
-     int fileIndex = 0; /* history index based on the contents of the file */
+     int hIndex = 0; /* history index based on the contents of the file */
 
      FILE *fp = fopen(".hist_list", "r"); // Attempt to open history file
 
@@ -631,24 +648,29 @@ int initialiseHistory(char **history) {
     // Load in previous commands from file, if file is present
     if (fp != NULL) {
         while ((fgets(buffer, MAX_COMMAND_LENGTH, fp)) != NULL) {
-            strtok(buffer, "\n");
+            strtok(buffer, "\n"); // Remove trailing \n
+            strcpy(history[hIndex], buffer); // Copy this command into history array
 
-            strcpy(history[fileIndex], buffer);
-
-            printf("Loaded %i: %s\n", fileIndex + 1, buffer);
-
-            fileIndex++;
+            hIndex = (hIndex + 1) % (MAX_HISTORY); // Increment file index, checking we haven't looped past MAX_HISTORY
         }
         fclose(fp);
+
+        blue();
+        printf("[Info] ");
+        colourReset();
+        printf("History loaded from file\n");
     }
 
-     return fileIndex; // Reset index for the new index
+     return hIndex; // Reset index for the new index
 }
 
 /**
  * function clearHistory
  * ---------------------
  * Clears the history array
+ *
+ * Returns index where next command should be stored
+ * @todo should we empty the history file as well?
  */
  int clearHistory(char **history) {
 
@@ -656,7 +678,10 @@ int initialiseHistory(char **history) {
          history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
      }
 
-     printf("Command history cleared\n");
+     blue();
+     printf("[Info] ");
+     colourReset();
+     printf("Command History Cleared\n");
 
      return 0; // Reset index for the new index
  }
@@ -681,7 +706,11 @@ int isHistory(char *command, int hIndex) {
 
     /*  !! - Re-run last command */
     if (command[1] == '!') {
-        return (hIndex - 1) % MAX_HISTORY;
+        if (hIndex - 1< 0) {  // Ensure we are not returning an index < 0
+            return hIndex - 1 + MAX_HISTORY;
+        } else {
+            return hIndex -1;
+        }
 
     /* !-<no> - Re-run command <no> characters ago */
     } else if (command[1] == '-' && strlen(command) > 3) {
@@ -706,7 +735,11 @@ int isHistory(char *command, int hIndex) {
             c++; /* Move onto next character */
         }
 
-        return (hIndex - minus) % MAX_HISTORY;
+        if (hIndex - minus < 0) { // Ensure we are not returning an index < 0
+            return hIndex - minus + MAX_HISTORY;
+        } else {
+            return hIndex - minus;
+        }
 
     /* !<no> - Re-run the command at index <no> */
     } else if (strlen(command) > 2){
@@ -765,7 +798,10 @@ int isHistory(char *command, int hIndex) {
  * **history: The array of previous commands entered by the user
  */
 void dispHistory(int hIndex, char **history) {
-    printf(" = Command History =\n");
+
+     blue();
+     printf(" = Command History Begin =\n");
+     colourReset();
 
     int start = hIndex; /* hIndex points to the next element in the array */
     int c = 0; /* Count the number of tokens that we have displayed */
@@ -774,7 +810,7 @@ void dispHistory(int hIndex, char **history) {
         /* If there is a command, then display it */
 
         if (strtok(history[start], "\n") != NULL) {
-            printf(" \\ [%i]: %s\n", (start+1), strtok(history[start], "\n")); // (start+1) for history indexing from 1
+            printf(" \\ [%i]: %s\n", start, strtok(history[start], "\n"));
         }
 
         /* Increment the index we are now looking at */
@@ -783,4 +819,8 @@ void dispHistory(int hIndex, char **history) {
         /* Increment number of tokens displayed */
         c++;
     }
+
+     blue();
+     printf(" = Command History End =\n");
+     colourReset();
 }
