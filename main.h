@@ -17,10 +17,10 @@ int parseInput(char command[], int tIndex, char *tokens[]);
 void displayTokens(int tIndex, char *tokens[]);
 
 /* Handle each of the tokens (Commands) entered by the user */
-void processCommand(int n, char *tokens[], char **history, int *hIndex);
+void processCommand(int n, char *tokens[]);
 
 /* Handles startup processes for the shell */
-void startShell(char** history, int* hIndex);
+void startShell();
 
 /* Add new directory to the environmental variable PATH*/
 void setPath(char *newPath);
@@ -37,20 +37,8 @@ void cd(char *filepath);
 /* Returns the current working directory */
 char *printCwd();
 
-/* Close the Simple Shell, restore path and save command history */
-void closeShell(char **history, int hIndex);
-
-/* Initialise the history array */
-int initialiseHistory(char **history);
-
-/* Clear the history array */
-int clearHistory(char **history);
-
-/* Return if the command was a history call */
-int isHistory(char *command, int hIndex);
-
-/* Display the last MAX_HISTORY commands entered by the user */
-void dispHistory(int hIndex, char **history);
+/* Close the Simple Shell, restore path */
+void closeShell();
 
 /* Set the users home directory and navigate there */
 void setHome(char *dir);
