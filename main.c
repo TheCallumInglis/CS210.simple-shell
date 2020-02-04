@@ -11,15 +11,12 @@
         - Ctrl+D will invoke EOF, EOF will be interpreted as NULL when using fgets(). Therefore to detect Ctrl+D we must check if fgets() == NULL
             It is also worth noting that if Ctrl+D is pressed twice mid-line, then the input stream will be closed without a \n character at the end,
             so we must check for this case, and if required exit the program
-        - The command history (.hist_list) file will be saved in the user's home directory regardless of which directory they are currently in,
-            because the closeShell() function restores the user's home directory before saving the history structure to a file.
 
     Stage 1 - Prompt user, and read and parse user input, exit shell and initialise the working directory
     Stage 2 - Executing external commands
     Stage 3 - Setting the current directory to Home, and getting and setting the path
     Stage 4 - Allow users to change directory
     Stage 5 - Store last 20 commands in history and allow users to re-run the commands
-    Stage 6 - Persistent history - stores last 20 commands to a file on closing, reads the file and populates the history data structure on start up
 */
 
 #include <stdio.h>
@@ -47,8 +44,6 @@ int main(int argc, char const *argv[]) {
     /* Initialise History */
     char **history = malloc(MAX_HISTORY * sizeof(char*)); // Array to store last 20 commands entered by user
     int hIndex; // Index of where the next command should be stored in history array
-
-    // @TODO Load aliases
 
     /* Initialise Shell */
     startShell(history, &hIndex);
@@ -157,8 +152,6 @@ int main(int argc, char const *argv[]) {
             /* Ensure at least one token entered, if not, prompt user for next command */
             if (tIndex == 0)
                 continue;
-
-            // @TODO Check if tokens[0] is alias
 
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens, history, &hIndex);
@@ -298,9 +291,7 @@ void displayTokens(int tIndex, char *tokens[]) {
         } else if (strcmp(tokens[0], "gethome") == 0) {
             displayHome();
 
-        /* Change directory
-         * @TODO Issue 5
-         */
+        /* Change directory */
         } else if (strcmp(tokens[0], "cd") == 0) {
             cd(tokens[1]);
 
@@ -445,14 +436,13 @@ void displayTokens(int tIndex, char *tokens[]) {
       */
 
      /* Allocate memory for the current PATH plus space for two characters ":" */
-     // @todo error handling if too long for path? How about pathCompare[strlen(getPath()) + 2]?
-     char pathCompare[MAX_PATH];
+     char pathCompare[strlen(getPath()) + 2];
      strcpy(pathCompare, ":");
      strcpy(pathCompare, getPath());
      strcat(pathCompare, ":");
 
      /* Allocate memory for the new PATH variable plus space for two characters ":" */
-     char newPathCompare[MAX_PATH];
+     char newPathCompare[strlen(newPath) + 2];
      strcpy(newPathCompare, ":");
      strcpy(newPathCompare, newPath);
      strcat(newPathCompare, ":");
@@ -609,8 +599,6 @@ void displayTokens(int tIndex, char *tokens[]) {
   * -----------------
   * Returns the current working directory
   * MAX_PATH defined as maximum length of filepath we can display
-  *
-  * @TODO possible error handling if cwd too long?
   */
  char *printCwd() {
      char cwd[MAX_PATH];
@@ -621,7 +609,6 @@ void displayTokens(int tIndex, char *tokens[]) {
  * Function closeShell
  * ----------------------
  * Restore original PATH and HOME, this was stored in the startShell() function
- * Save command history
  * Display closing message to user
  * Exit program
  */
@@ -629,30 +616,6 @@ void closeShell(char **history, int hIndex){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
     cd(NULL); /* Navigate home */
-
-    /* Save history to file */
-    FILE *historyFP = fopen(".hist_list", "w"); /* Open a new file to write the history to, if the file already exists, its content is erased and it is treated as a new empty file*/
-
-    int c = 0; /* Count the number of history items we have saved, such that we know once all have been displayed */
-
-    while (c < MAX_HISTORY) { /* Stop when we have displayed the max number of items that could be in history */
-
-        if (strtok(history[hIndex], "\n") != NULL) { /* If there is a command (That's not null), then save it */
-            fprintf(historyFP, "%s\n", history[hIndex]);
-        }
-
-        hIndex = (hIndex + 1) % MAX_HISTORY; /* Increment the index we are now looking at */
-        c++; /* Increment number of commands saved */
-    }
-
-    fclose(historyFP); /* Close file stream */
-
-    blue();
-    printf("[Info] ");
-    colourReset();
-    printf("History saved to file\n");
-
-    //@TODO Save Aliases
 
     blue();
     printf("[Info] ");
@@ -664,8 +627,7 @@ void closeShell(char **history, int hIndex){
 /**
  * function initialiseHistory
  * --------------------------
- * Allocate space to store a command at each index of the history array and
- * load commands from history file (if there is one)
+ * Allocate space to store a command at each index of the history array
  *
  * Returns the index of where the next command should be stored in the history array
  */
@@ -678,25 +640,9 @@ int initialiseHistory(char **history) {
      char buffer[MAX_COMMAND_LENGTH]; // Input buffer for file reading
 
      // Initialise space for all history commands
-    for (int i = 0; i < MAX_HISTORY; ++i) {
+     for (int i = 0; i < MAX_HISTORY; ++i) {
         history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
-    }
-
-    // Load in previous commands from file, if file is present
-    if (fp != NULL) {
-        while ((fgets(buffer, MAX_COMMAND_LENGTH, fp)) != NULL) {
-            strtok(buffer, "\n"); // Remove trailing \n
-            strcpy(history[hIndex], buffer); // Copy this command into history array
-
-            hIndex = (hIndex + 1) % (MAX_HISTORY); // Increment file index, checking we haven't looped past MAX_HISTORY
-        }
-        fclose(fp);
-
-        blue();
-        printf("[Info] ");
-        colourReset();
-        printf("History loaded from file\n");
-    }
+     }
 
      return hIndex; // Reset index for the new index
 }
@@ -731,8 +677,6 @@ int initialiseHistory(char **history) {
  *           -2 = Invalid command
  *
  *           Otherwise returns the index of the command to be run, i.e. 0-19
- *
- * @TODO tidy up the use of two while loops to do the same thing in the cases of !-<no> and !<no>
  */
 int isHistory(char *command, int hIndex) {
      /* Not a history invocation */
