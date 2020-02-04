@@ -3,6 +3,7 @@
 /* TEMPORARILY GLOBAL */
 char* originalPATH; // PATH variable before the Simple Shell starts up
 char* originalHOME; // Home directory before the Simple Shell starts up
+char* Alias[9][1];
 
 /* Display prompt to the user */
 void prompt();

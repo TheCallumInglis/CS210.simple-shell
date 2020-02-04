@@ -42,6 +42,9 @@ int main(int argc, char const *argv[]) {
     char *tokens[T_MAX]; // Array of input tokens (Individual commands)
     int tIndex; // Number of tokens entered per command. Points to where next token should be placed in *tokens[]
 
+
+
+
     /* Initialise History */
     char **history = malloc(MAX_HISTORY * sizeof(char*)); // Array to store last 20 commands entered by user
     int hIndex; // Index of where the next command should be stored in history array
@@ -280,6 +283,13 @@ void displayTokens(int tIndex, char *tokens[]) {
         /* Display history to the user */
         } else if (strcmp(tokens[0], "history") == 0) {
             dispHistory(*hIndex, history);
+
+        } else if (tokens[0][0], "alias") {
+
+                Alias[0][0] = tokens[1];
+                Alias[0][1] = tokens[2];
+                printf("%s", Alias[0][0]);
+                printf(" %s\n", Alias[0][1]);
 
         /* Clear all commands from history */
         } else if (strcmp(tokens[0], "clearhistory") == 0) {
