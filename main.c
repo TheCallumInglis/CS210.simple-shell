@@ -12,16 +12,11 @@
             so we must check for this case, and if required exit the program
 
     Stage 1 - Prompt user, and read and parse user input, exit shell and initialise the working directory
-    Stage 2 - Executing external commands
 */
 
 #include <stdio.h>
 #include <string.h>
 #include <stdlib.h>
-
-#include <sys/types.h> /* Forking */
-#include <sys/wait.h> /* Forking */
-#include <unistd.h> /* Forking */
 
 #include "main.h" /* Function declarations */
 #include "colours.h" /* Format the terminal output */
@@ -81,6 +76,9 @@ int main(int argc, char const *argv[]) {
             /* Ensure at least one token entered, if not, prompt user for next command */
             if (tIndex == 0)
                 continue;
+
+            /* Display each token - Stage 1 Testing */
+             displayTokens(tIndex, tokens);
 
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens);
@@ -160,63 +158,33 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
 }
 
 /**
+ * Function displayTokens
+ * ----------------------
+ * Display each token, surrounded by "", as per "Stage 1: Testing" in the spec
+ *
+ * tIndex: Number of tokens (commands) entered
+ * *tokens[]: Pointer to array of tokens (commands) entered by the user
+ */
+ void displayTokens(int tIndex, char *tokens[]) {
+     for (int i = 0; i < tIndex; i++)
+         printf("  \"%s\"\n", tokens[i]);
+ }
+
+
+/**
  * Function: processCommand
  * ------------------------
  * Based on the first token of the users' input, decide what action is to be performed
  * tokens[0] is the considered the command
  * tokens[1:] is considered the tokens
  *
- * If command not defined here, then we will fork and execute it as a system command. It may be the case that what the
- * user entered is also not a system command, in which case an error will be shown.
- *
  * n: Number of tokens (commands) entered
  * *tokens[]: Pointer to array of tokens (commands) entered by the user
  */
  void processCommand(int n, char *tokens[]) {
-
         /* Exit Program */
         if (strcmp(tokens[0], "exit") == 0) {
             closeShell();
-
-        /* Not a command that we have defined, try to execute it as a system command */
-        } else {
-            /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
-            id_t pid = fork(); /* Process ID */
-
-            /* Something has went wrong with the new process */
-            if (pid < 0) {
-                red();
-                printf("[ERROR] ");
-                colourReset();
-                printf("Error spawning child process...\n");
-
-            /* Child process */
-            } else if (pid == 0) {
-
-                /* Try to execute the external command. We pass in the command (The first token), then pass in the args
-                 *
-                 * execvp takes into account the $PATH environment variable and looks for the command
-                 * there.
-                 *
-                 * If a command starts with a /, then the PATH is ignored and instead the file at the specified path
-                 * is executed instead. e.g. /usr/lib/python3 myScript.py
-                 *
-                 * Returns -1 on error, in which case we can assume that the command was not found or there was an
-                 * error with the command. execvp will set errno to indicate the error, but will not return the error
-                 * that was encountered.
-                 */
-                if (execvp(tokens[0], tokens) == -1) { /* Execute command, with arguments. Returns -1 on error */
-                    red();
-                    printf("[ERROR] ");
-                    colourReset();
-                    printf("That command was not found: %s\n", tokens[0]);
-                }
-
-                exit(0); /* Return to parent */
-
-            } else { /* Parent Process */
-                wait(NULL); /* Wait for child process to finish */
-            }
         }
 }
 
