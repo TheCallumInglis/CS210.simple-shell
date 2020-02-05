@@ -48,8 +48,6 @@ int main(int argc, char const *argv[]) {
     char **history = malloc(MAX_HISTORY * sizeof(char*)); // Array to store last 20 commands entered by user
     int hIndex; // Index of where the next command should be stored in history array
 
-    // @TODO Load aliases
-
     /* Initialise Shell */
     startShell(history, &hIndex);
 
@@ -158,8 +156,6 @@ int main(int argc, char const *argv[]) {
             if (tIndex == 0)
                 continue;
 
-            // @TODO Check if tokens[0] is alias
-
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens, history, &hIndex);
 
@@ -201,7 +197,7 @@ void prompt() {
  * read the next MAX_COMMAND_LENGTH's worth of characters of input.
  * Only stop when we see a \n at the end of command, or fgets returns null on the input stream (i.e. it's empty)
  *
- * command[]: the users original input, from fgets
+ * @param command[]: the users original input, from fgets
  */
 void clearBuffer(char command[]) {
     while (command[strlen(command)-1] != '\n')
@@ -218,11 +214,11 @@ void clearBuffer(char command[]) {
  * the user and stop parsing any more commands. The program will continue, however it will only consider the first T_MAX
  * tokens that the user entered
  *
- * command[]: the users original input from fgets
- * tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
- * *tokens[]: Pointer to array of tokens (commands) entered by the user, to be filled by this function
+ * @param command[]: the users original input from fgets
+ * @param tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
+ * @param *tokens[]: Pointer to array of tokens (commands) entered by the user, to be filled by this function
  *
- * returns: the number of tokens entered by the user
+ * @return the number of tokens entered by the user
  *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
 int parseInput(char command[], int tIndex, char *tokens[]) {
@@ -253,8 +249,8 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  * ----------------------
  * Display each token, surrounded by "", as per "Stage 1: Testing" in the spec
  *
- * tIndex: Number of tokens (commands) entered
- * *tokens[]: Pointer to array of tokens (commands) entered by the user
+ * @param tIndex: Number of tokens (commands) entered
+ * @param *tokens[]: Pointer to array of tokens (commands) entered by the user
  */
 void displayTokens(int tIndex, char *tokens[]) {
     for (int i = 0; i < tIndex; i++)
@@ -271,10 +267,10 @@ void displayTokens(int tIndex, char *tokens[]) {
  * If command not defined here, then we will fork and execute it as a system command. It may be the case that what the
  * user entered is also not a system command, in which case an error will be shown.
  *
- * n: Number of tokens (commands) entered
- * *tokens[]: Pointer to array of tokens (commands) entered by the user
- * **history: Pointer to String array of last executed commands
- * *hIndex: Pointer to index of next command to be stored in history (Pointer as we may update it in this function)
+ * @param n: Number of tokens (commands) entered
+ * @param *tokens[]: Pointer to array of tokens (commands) entered by the user
+ * @param **history: Pointer to String array of last executed commands
+ * @param *hIndex: Pointer to index of next command to be stored in history (Pointer as we may update it in this function)
  */
  void processCommand(int n, char *tokens[], char **history, int *hIndex) {
 
@@ -298,9 +294,6 @@ void displayTokens(int tIndex, char *tokens[]) {
         } else if (strcmp(tokens[0], "gethome") == 0) {
             displayHome();
 
-        /* Change directory
-         * @TODO Issue 5
-         */
         } else if (strcmp(tokens[0], "cd") == 0) {
             cd(tokens[1]);
 
@@ -363,8 +356,8 @@ void displayTokens(int tIndex, char *tokens[]) {
  *  - Initialises the history data structure and loads command history from a text file (if there is one)
  *  - Displays a welcome message
  *
- * hIndex: The index that will hold the next command in history array
- * **history: The array that will hold previous commands entered by the user
+ * @param hIndex: The index that will hold the next command in history array
+ * @param **history: The array that will hold previous commands entered by the user
  */
  void startShell(char** history, int* hIndex) {
      originalPATH = getPath();
@@ -387,7 +380,7 @@ void displayTokens(int tIndex, char *tokens[]) {
   * Adds a directory to the system PATH
   * Checks that the directory does not already exist in path, if it does then the directory is not added
   *
-  * *newPath: String for the new directory to be added to the path
+  * @param *newPath: String for the new directory to be added to the path
   */
  void setPath(char *newPath){
      /* Check a path has been passed in */
@@ -445,17 +438,17 @@ void displayTokens(int tIndex, char *tokens[]) {
       */
 
      /* Allocate memory for the current PATH plus space for two characters ":" */
-     // @todo error handling if too long for path? How about pathCompare[strlen(getPath()) + 2]?
-     char pathCompare[MAX_PATH];
+     char pathCompare[strlen(getPath()) + 2];
      strcpy(pathCompare, ":");
      strcpy(pathCompare, getPath());
      strcat(pathCompare, ":");
 
      /* Allocate memory for the new PATH variable plus space for two characters ":" */
-     char newPathCompare[MAX_PATH];
+     char newPathCompare[strlen(newPath) + 2];
      strcpy(newPathCompare, ":");
      strcpy(newPathCompare, newPath);
      strcat(newPathCompare, ":");
+
 
      /* Perform comparison, returns pointer if newPath found in PATH */
      if(strstr(pathCompare, newPathCompare) != NULL) {
@@ -488,7 +481,7 @@ void displayTokens(int tIndex, char *tokens[]) {
  /**
   * Function getPath
   * ----------------
-  * Return the current environmental path as a string (Char pointer)
+  * @return the current environmental path as a string (Char pointer)
   */
  char *getPath() {
      return getenv("PATH");
@@ -526,8 +519,7 @@ void displayTokens(int tIndex, char *tokens[]) {
  /**
   * Function getHome
   * ----------------
-  * Return the current environmental home directory as a string (Char pointer)
-  * @return
+  * @return the current environmental home directory as a string (Char pointer)
   */
  char *getHome() {
      return getenv("HOME");
@@ -607,10 +599,8 @@ void displayTokens(int tIndex, char *tokens[]) {
  /**
   * Function printCwd
   * -----------------
-  * Returns the current working directory
+  * @return the current working directory
   * MAX_PATH defined as maximum length of filepath we can display
-  *
-  * @TODO possible error handling if cwd too long?
   */
  char *printCwd() {
      char cwd[MAX_PATH];
@@ -624,6 +614,9 @@ void displayTokens(int tIndex, char *tokens[]) {
  * Save command history
  * Display closing message to user
  * Exit program
+ *
+ * @param **history Array of history commands
+ * @param hIndex Index of the next command in history
  */
 void closeShell(char **history, int hIndex){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
@@ -652,8 +645,6 @@ void closeShell(char **history, int hIndex){
     colourReset();
     printf("History saved to file\n");
 
-    //@TODO Save Aliases
-
     blue();
     printf("[Info] ");
     colourReset();
@@ -667,7 +658,8 @@ void closeShell(char **history, int hIndex){
  * Allocate space to store a command at each index of the history array and
  * load commands from history file (if there is one)
  *
- * Returns the index of where the next command should be stored in the history array
+ * @param **history Array of history commands
+ * @return the index of where the next command should be stored in the history array
  */
 int initialiseHistory(char **history) {
 
@@ -706,7 +698,8 @@ int initialiseHistory(char **history) {
  * ---------------------
  * Clears the history array
  *
- * Returns index where next command should be stored
+ * @param **history Array of history commands
+ * @return index where next command should be stored
  */
  int clearHistory(char **history) {
 
@@ -727,12 +720,13 @@ int initialiseHistory(char **history) {
  * ------------------
  * Is the command that was just entered a history command?
  *
- * Return:   -1 = Not a history invocation
+ * @param *command The command as entered by the user
+ * @param hIndex The index where the next command should be stored
+ *
+ * @return   -1 = Not a history invocation
  *           -2 = Invalid command
  *
  *           Otherwise returns the index of the command to be run, i.e. 0-19
- *
- * @TODO tidy up the use of two while loops to do the same thing in the cases of !-<no> and !<no>
  */
 int isHistory(char *command, int hIndex) {
      /* Not a history invocation */
@@ -840,8 +834,8 @@ int isHistory(char *command, int hIndex) {
  * Display the last [MAX_HISTORY] commands that the user has entered, along with their reference number
  * The user can then enter !<num> where <num> in the reference number to re-run the command
  *
- * hIndex: The index of the next command in history array
- * **history: The array of previous commands entered by the user
+ * @param hIndex: The index of the next command in history array
+ * @param **history: The array of previous commands entered by the user
  */
 void dispHistory(int hIndex, char **history) {
 

@@ -23,4 +23,5 @@ Compile and run with the [GCC](https://gcc.gnu.org/) compiler: `gcc main.c main.
 | `cd ~`    | Change Directory to the users' home directory |
 | `cd ~/<dir>` | Change Directory to a path relative to the users' home directory, e.g. ~/Documents |
 | `gethome` | Print the home directory |
+| `sethome` | Set the home directory |
 | Note:|You can also enter any system command and this will be executed as an external process
