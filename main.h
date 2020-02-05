@@ -14,14 +14,11 @@ void clearBuffer(char command[]);
 /* Parse user input, returning number of tokens generated */
 int parseInput(char command[], int tIndex, char *tokens[]);
 
-/* Display each of the tokens entered by the user */
-void displayTokens(int tIndex, char *tokens[]);
-
 /* Handle each of the tokens (Commands) entered by the user */
 void processCommand(int n, char *tokens[], char **history, int *hIndex);
 
 /* Handles startup processes for the shell */
-void startShell();
+void startShell(char** history, int* hIndex);
 
 /* Add new directory to the environmental variable PATH*/
 void setPath(char *newPath);
@@ -29,17 +26,23 @@ void setPath(char *newPath);
 /* Return the current PATH */
 char *getPath();
 
+/* Display the current path */
+void displayPath();
+
 /* Change the working directory */
 void cd(char *filepath);
 
 /* Returns the current working directory */
 char *printCwd();
 
-/* Close the Simple Shell and restore path */
-void closeShell();
+/* Close the Simple Shell, restore path and save command history */
+void closeShell(char **history, int hIndex);
 
-/* Initialise or clear the history array */
-int initialiseHistory(int hIndex, char **history);
+/* Initialise the history array */
+int initialiseHistory(char **history);
+
+/* Clear the history array */
+int clearHistory(char **history);
 
 /* Return if the command was a history call */
 int isHistory(char *command, int hIndex);
@@ -48,7 +51,10 @@ int isHistory(char *command, int hIndex);
 void dispHistory(int hIndex, char **history);
 
 /* Set the users home directory and navigate there */
-void sethome(char *dir);
+void setHome(char *dir);
 
-/* Display the users home directory */
-void gethome();
+/* Return the users home directory */
+char *getHome();
+
+/* Display the users' home directory */
+void displayHome();
