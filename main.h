@@ -3,7 +3,7 @@
 /* TEMPORARILY GLOBAL */
 char* originalPATH; // PATH variable before the Simple Shell starts up
 char* originalHOME; // Home directory before the Simple Shell starts up
-char* Alias[9][1];
+char *Alias[9][1];
 
 /* Display prompt to the user */
 void prompt();
@@ -58,3 +58,8 @@ char *getHome();
 
 /* Display the users' home directory */
 void displayHome();
+
+/* adds the users input alias into the alias array*/
+void addAlias(char *tokens[]);
+
+
