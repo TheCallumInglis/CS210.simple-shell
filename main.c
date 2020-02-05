@@ -130,7 +130,7 @@ void prompt() {
  * read the next MAX_COMMAND_LENGTH's worth of characters of input.
  * Only stop when we see a \n at the end of command, or fgets returns null on the input stream (i.e. it's empty)
  *
- * command[]: the users original input, from fgets
+ * @param command[]: the users original input, from fgets
  */
 void clearBuffer(char command[]) {
     while (command[strlen(command)-1] != '\n')
@@ -178,19 +178,6 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
 }
 
 /**
- * Function displayTokens
- * ----------------------
- * Display each token, surrounded by "", as per "Stage 1: Testing" in the spec
- *
- * tIndex: Number of tokens (commands) entered
- * *tokens[]: Pointer to array of tokens (commands) entered by the user
- */
-void displayTokens(int tIndex, char *tokens[]) {
-    for (int i = 0; i < tIndex; i++)
-        printf("  \"%s\"\n", tokens[i]);
-}
-
-/**
  * Function: processCommand
  * ------------------------
  * Based on the first token of the users' input, decide what action is to be performed
@@ -200,10 +187,10 @@ void displayTokens(int tIndex, char *tokens[]) {
  * If command not defined here, then we will fork and execute it as a system command. It may be the case that what the
  * user entered is also not a system command, in which case an error will be shown.
  *
- * n: Number of tokens (commands) entered
- * *tokens[]: Pointer to array of tokens (commands) entered by the user
- * **history: Pointer to String array of last executed commands
- * *hIndex: Pointer to index of next command to be stored in history (Pointer as we may update it in this function)
+ * @param n: Number of tokens (commands) entered
+ * @param *tokens[]: Pointer to array of tokens (commands) entered by the user
+ * @param **history: Pointer to String array of last executed commands
+ * @param *hIndex: Pointer to index of next command to be stored in history (Pointer as we may update it in this function)
  */
  void processCommand(int n, char *tokens[]) {
 
@@ -300,7 +287,7 @@ void displayTokens(int tIndex, char *tokens[]) {
   * Adds a directory to the system PATH
   * Checks that the directory does not already exist in path, if it does then the directory is not added
   *
-  * *newPath: String for the new directory to be added to the path
+  * @param *newPath: String for the new directory to be added to the path
   */
  void setPath(char *newPath){
      /* Check a path has been passed in */
@@ -400,7 +387,7 @@ void displayTokens(int tIndex, char *tokens[]) {
  /**
   * Function getPath
   * ----------------
-  * Return the current environmental path as a string (Char pointer)
+  * @return the current environmental path as a string (Char pointer)
   */
  char *getPath() {
      return getenv("PATH");
@@ -438,8 +425,7 @@ void displayTokens(int tIndex, char *tokens[]) {
  /**
   * Function getHome
   * ----------------
-  * Return the current environmental home directory as a string (Char pointer)
-  * @return
+  * @return the current environmental home directory as a string (Char pointer)
   */
  char *getHome() {
      return getenv("HOME");
@@ -465,7 +451,7 @@ void displayTokens(int tIndex, char *tokens[]) {
   * If filepath empty, "~" or "~/", go to users' home directory
   * Otherwise, check valid directory and go to that directory, otherwise display error message from errno
   *
-  * *filepath: new directory (Note, this could also be ../ or ./)
+  * @param *filepath: new directory (Note, this could also be ../ or ./)
   *
   * @TODO Issue 5 - Handle extra flags such as -P - Awaiting response from John
   */
@@ -519,7 +505,7 @@ void displayTokens(int tIndex, char *tokens[]) {
  /**
   * Function printCwd
   * -----------------
-  * Returns the current working directory
+  * @return the current working directory
   * MAX_PATH defined as maximum length of filepath we can display
   */
  char *printCwd() {
@@ -534,7 +520,7 @@ void displayTokens(int tIndex, char *tokens[]) {
  * Display closing message to user
  * Exit program
  */
-void closeShell(char **history, int hIndex) {
+void closeShell() {
      setenv("PATH", originalPATH, 1); /* Restore the original PATH */
      setenv("HOME", originalHOME, 1); /* Restore the original HOME */
      cd(NULL); /* Navigate home */
