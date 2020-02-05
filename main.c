@@ -31,7 +31,7 @@ int main(int argc, char const *argv[]) {
 
     /* Initialise variables for reading user input */
     char command[MAX_COMMAND_LENGTH]; /* Input buffer to read command entered by the user */
-    char *tokens[T_MAX]; /* Array of input tokens (Individual commands) */
+    char *tokens[T_MAX+1]; /* Array of input tokens (Individual commands) */
     int tIndex; /* Number of tokens entered per command. Points to where next token should be placed in *tokens[] */
 
     /* Initialise Shell */
@@ -143,17 +143,18 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
     tokens[tIndex] = strtok(command, DELIMITERS); /* Take the first token from input */
 
     while(tokens[tIndex] != NULL) { /* The last token will be NULL, keep reading tokens until we get to the last one */
-        tIndex++; /* Increment number of tokens */
 
         /* There are now more tokens than we have space for */
-        if (tIndex > T_MAX) {
+        if (tIndex >= T_MAX) {
             yellow();
             printf("[Warning] ");
             colourReset();
             printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
-                    T_MAX);
-            break;
+                   T_MAX);
+            return tIndex;
         }
+
+        tIndex++; /* Increment number of tokens */
 
         tokens[tIndex] = strtok(NULL, DELIMITERS); /* Take next token from the input and add to tokens array */
     }
@@ -287,27 +288,6 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
          printf("You must specify a path\n");
 
          return;
-     }
-
-     /* Adding something relative to the home directory to path */
-     if (newPath[0] == '~') {
-
-         /* User could have entered ~/Path/To/Dir */
-         if (strlen(newPath) > 2) {
-             char *current = getHome();
-
-             char *dir = (char *) malloc(sizeof(newPath)); /* Allocate memory for the directory path (Without current dir) */
-             dir = &newPath[1]; /* Set path to newPath, but remove the leading ., keep the leading / */
-
-             newPath = (char *) malloc(sizeof(current) + sizeof(dir)); /* Allocate memory for the current dir + dir */
-             strcpy(newPath, current); /* current dir */
-             strcat(newPath, dir); /* Path within home dir */
-
-             /* User has entered . or ./, find current directory and set this to newPath */
-         } else {
-             newPath = (char *) malloc(MAX_PATH); /* Allocate memory for current path */
-             getcwd(newPath, MAX_PATH); /* Update newPath to the current working directory */
-         }
      }
 
      printf("Adding: %s to path\n", newPath);
