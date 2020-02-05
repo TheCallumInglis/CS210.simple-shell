@@ -35,7 +35,7 @@ void cd(char *filepath);
 char *printCwd();
 
 /* Close the Simple Shell, restore path and save command history */
-void closeShell(char **history, int hIndex);
+void closeShell();
 
 /* Initialise the history array */
 int initialiseHistory(char **history);

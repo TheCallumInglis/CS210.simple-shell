@@ -38,7 +38,7 @@ int main(int argc, char const *argv[]) {
 
     /* Initialise variables for reading user input */
     char command[MAX_COMMAND_LENGTH]; /* Input buffer to read command entered by the user */
-    char *tokens[T_MAX]; /* Array of input tokens (Individual commands) */
+    char *tokens[T_MAX+1]; /* Array of input tokens (Individual commands) */
     int tIndex; /* Number of tokens entered per command. Points to where next token should be placed in *tokens[] */
 
     /* Initialise History */
@@ -218,28 +218,29 @@ void clearBuffer(char command[]) {
  * @return the number of tokens entered by the user
  *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
-int parseInput(char command[], int tIndex, char *tokens[]) {
+ int parseInput(char command[], int tIndex, char *tokens[]) {
 
-    tIndex = 0; /* Initialise token index */
-    tokens[tIndex] = strtok(command, DELIMITERS); /* Take the first token from input */
+     tIndex = 0; /* Initialise token index */
+     tokens[tIndex] = strtok(command, DELIMITERS); /* Take the first token from input */
 
-    while(tokens[tIndex] != NULL) { /* The last token will be NULL, keep reading tokens until we get to the last one */
-        tIndex++; /* Increment number of tokens */
+     while(tokens[tIndex] != NULL) { /* The last token will be NULL, keep reading tokens until we get to the last one */
 
-        /* There are now more tokens than we have space for */
-        if (tIndex > T_MAX) {
-            yellow();
-            printf("[Warning] ");
-            colourReset();
-            printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
+         /* There are now more tokens than we have space for */
+         if (tIndex >= T_MAX) {
+             yellow();
+             printf("[Warning] ");
+             colourReset();
+             printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
                     T_MAX);
-            break;
-        }
+             return tIndex;
+         }
 
-        tokens[tIndex] = strtok(NULL, DELIMITERS); /* Take next token from the input and add to tokens array */
-    }
-    return tIndex;
-}
+         tIndex++; /* Increment number of tokens */
+
+         tokens[tIndex] = strtok(NULL, DELIMITERS); /* Take next token from the input and add to tokens array */
+     }
+     return tIndex;
+ }
 
 /**
  * Function displayTokens
@@ -391,27 +392,6 @@ void displayTokens(int tIndex, char *tokens[]) {
          return;
      }
 
-     /* Adding something relative to the home directory to path */
-     if (newPath[0] == '~') {
-
-         /* User could have entered ~/Path/To/Dir */
-         if (strlen(newPath) > 2) {
-             char *current = getHome();
-
-             char *dir = (char *) malloc(sizeof(newPath)); /* Allocate memory for the directory path (Without current dir) */
-             dir = &newPath[1]; /* Set path to newPath, but remove the leading ., keep the leading / */
-
-             newPath = (char *) malloc(sizeof(current) + sizeof(dir)); /* Allocate memory for the current dir + dir */
-             strcpy(newPath, current); /* current dir */
-             strcat(newPath, dir); /* Path within home dir */
-
-             /* User has entered . or ./, find current directory and set this to newPath */
-         } else {
-             newPath = (char *) malloc(MAX_PATH); /* Allocate memory for current path */
-             getcwd(newPath, MAX_PATH); /* Update newPath to the current working directory */
-         }
-     }
-
      printf("Adding: %s to path\n", newPath);
 
      /* Check if path exists on system, can we read from it? */
@@ -502,15 +482,29 @@ void displayTokens(int tIndex, char *tokens[]) {
   * @param dir The new home directory
   */
  void setHome(char *dir) {
-     if (dir != NULL) {
-         setenv("HOME", dir, 1);
-         blue();
-         printf("[Info] ");
+     if (dir == NULL) {
+         red();
+         printf("[ERROR] ");
          colourReset();
-         printf("Home directory has been updated to: %s\n", getHome());
-     } else {
-         printf("[Error] You must specify a directory!\n");
+         printf("You must specify a directory!\n");
+         return;
      }
+
+     /* Check if path exists on system, can we read from it? */
+     if(access(dir, R_OK) != 0) {
+         red();
+         printf("[ERROR] ");
+         colourReset();
+         printf("Directory \"%s\" doesn't exist, or you do not have read access.\n", dir);
+
+         return;
+     }
+
+     setenv("HOME", dir, 1);
+     blue();
+     printf("[Info] ");
+     colourReset();
+     printf("Home directory has been updated to: %s\n", getHome());
  }
 
  /**
@@ -552,13 +546,13 @@ void displayTokens(int tIndex, char *tokens[]) {
      if (filepath == NULL) {
          chdir(getHome());
 
-     /* User has typed in a directory that is relative to their home directory, such as "cd ~/Documents"
-      * Decide if we should go to their home directory (e.g. either "~" or "~/")
-      * or if we should go to a directory in their home directory, such as "~/Documents"
-      * Remove the leading tilda, then construct an absolute path for the new directory getHome()/Documents (in this
-      * example) and then return a recursive call to the cd function. This way we avoid repeating the same code to
-      * actually change the directory!
-      */
+         /* User has typed in a directory that is relative to their home directory, such as "cd ~/Documents"
+          * Decide if we should go to their home directory (e.g. either "~" or "~/")
+          * or if we should go to a directory in their home directory, such as "~/Documents"
+          * Remove the leading tilda, then construct an absolute path for the new directory getHome()/Documents (in this
+          * example) and then return a recursive call to the cd function. This way we avoid repeating the same code to
+          * actually change the directory!
+          */
      } else if (filepath[0] == '~') {
          /* user has typed "cd ~/" or "~", go to their home directory */
          if (strcmp(filepath, "~/") == 0 || strcmp(filepath, "~") == 0) {
@@ -569,18 +563,18 @@ void displayTokens(int tIndex, char *tokens[]) {
          filepath = &filepath[1];
 
          /* We will concatenate the users' home dir and new filepath */
-         char *home = malloc(sizeof(getHome()) + sizeof(filepath));
+         char *home = malloc(MAX_PATH);
 
          strcpy(home, getHome()); /* Copy the users' home directory */
          strcat(home, filepath); /* Concatenate the target directory relative to home directory */
 
          return cd(home); /* Return recursive call to go to this directory */
 
-     /* Handle the case of "cd .", which shouldn't do anything */
+         /* Handle the case of "cd .", which shouldn't do anything */
      } else if (filepath[0] == '.' && strlen(filepath) == 1) {
          return;
 
-     /* Change to this directory */
+         /* Change to this directory */
      } else {
          /* Try to open the path passed in by the user */
          if (opendir(filepath) == NULL) { /* Failed to open, display error from errno and return */
@@ -720,12 +714,12 @@ int isHistory(char *command, int hIndex) {
         }
 
         /* Out of range */
-        if (minus >= 20) {
+        if (minus == 0 || minus > 20) {
             red();
             printf("[ERROR] ");
             colourReset();
             printf("That command was not found: %s"
-                   "  Please enter a number between 0 and %d\n", command, MAX_HISTORY - 1);
+                   "  Please enter a number between 1 and %d\n", command, MAX_HISTORY);
             return -2;
         }
 
