@@ -9,9 +9,6 @@ void clearBuffer(char command[]);
 /* Parse user input, returning number of tokens generated */
 int parseInput(char command[], int tIndex, char *tokens[]);
 
-/* Display each of the tokens entered by the user */
-void displayTokens(int tIndex, char *tokens[]);
-
 /* Handle each of the tokens (Commands) entered by the user */
 void processCommand(int n, char *tokens[]);
 

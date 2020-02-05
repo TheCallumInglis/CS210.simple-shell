@@ -112,7 +112,7 @@ void prompt() {
  * read the next MAX_COMMAND_LENGTH's worth of characters of input.
  * Only stop when we see a \n at the end of command, or fgets returns null on the input stream (i.e. it's empty)
  *
- * command[]: the users original input, from fgets
+ * @param command[]: the users original input, from fgets
  */
 void clearBuffer(char command[]) {
     while (command[strlen(command)-1] != '\n')
@@ -129,11 +129,11 @@ void clearBuffer(char command[]) {
  * the user and stop parsing any more commands. The program will continue, however it will only consider the first T_MAX
  * tokens that the user entered
  *
- * command[]: the users original input from fgets
- * tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
- * *tokens[]: Pointer to array of tokens (commands) entered by the user, to be filled by this function
+ * @param command[]: the users original input from fgets
+ * @param tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
+ * @param *tokens[]: Pointer to array of tokens (commands) entered by the user, to be filled by this function
  *
- * returns: the number of tokens entered by the user
+ * @return: the number of tokens entered by the user
  *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
 int parseInput(char command[], int tIndex, char *tokens[]) {
@@ -169,8 +169,8 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  * If command not defined here, then we will fork and execute it as a system command. It may be the case that what the
  * user entered is also not a system command, in which case an error will be shown.
  *
- * n: Number of tokens (commands) entered
- * *tokens[]: Pointer to array of tokens (commands) entered by the user
+ * @param n: Number of tokens (commands) entered
+ * @param *tokens[]: Pointer to array of tokens (commands) entered by the user
  */
  void processCommand(int n, char *tokens[]) {
 
@@ -224,7 +224,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  * Function: startShell
  * --------------------
  * Handles startup processes for the shell:
- *  - Displays a welcome message
+ * Displays a welcome message
  */
  void startShell() {
      yellow();
