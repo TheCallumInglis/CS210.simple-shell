@@ -284,15 +284,16 @@ void displayTokens(int tIndex, char *tokens[]) {
         } else if (strcmp(tokens[0], "history") == 0) {
             dispHistory(*hIndex, history);
 
+        } else if (strcmp(tokens[0], "Aprint") == 0) {
+            printf("%s", Alias[0][0]);
+            printf(" %s\n", Alias[0][1]);
+
         } else if (tokens[0][0], "alias") {
 
-            Alias[i][0] = tokens[1];
-            Alias[i][1] = tokens[2];
-
-
-            printf("%s", Alias[i][0]);
-            printf(" %s\n", Alias[i][1]);
+            Alias[0][0] = tokens[1];
+            Alias[1][0] = tokens[2];
             i++;
+
 
         /* Clear all commands from history */
         } else if (strcmp(tokens[0], "clearhistory") == 0) {
