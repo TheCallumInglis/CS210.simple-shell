@@ -110,7 +110,7 @@ void prompt() {
  * read the next MAX_COMMAND_LENGTH's worth of characters of input.
  * Only stop when we see a \n at the end of command, or fgets returns null on the input stream (i.e. it's empty)
  *
- * command[]: the users original input, from fgets
+ * @param command[]: the users original input, from fgets
  */
 void clearBuffer(char command[]) {
     while (command[strlen(command)-1] != '\n')
@@ -127,12 +127,12 @@ void clearBuffer(char command[]) {
  * the user and stop parsing any more commands. The program will continue, however it will only consider the first T_MAX
  * tokens that the user entered
  *
- * command[]: the users original input from fgets
- * tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
- * *tokens[]: Pointer to array of tokens (commands) entered by the user, to be filled by this function
+ * @param command[]: the users original input from fgets
+ * @param tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
+ * @param *tokens[]: Pointer to array of tokens (commands) entered by the user, to be filled by this function
  *
- * returns: the number of tokens entered by the user
- *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
+ * @return the number of tokens entered by the user
+ *         *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
 int parseInput(char command[], int tIndex, char *tokens[]) {
 
@@ -162,8 +162,8 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  * ----------------------
  * Display each token, surrounded by "", as per "Stage 1: Testing" in the spec
  *
- * tIndex: Number of tokens (commands) entered
- * *tokens[]: Pointer to array of tokens (commands) entered by the user
+ * @param tIndex: Number of tokens (commands) entered
+ * @param *tokens[]: Pointer to array of tokens (commands) entered by the user
  */
  void displayTokens(int tIndex, char *tokens[]) {
      for (int i = 0; i < tIndex; i++)
@@ -178,8 +178,8 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  * tokens[0] is the considered the command
  * tokens[1:] is considered the tokens
  *
- * n: Number of tokens (commands) entered
- * *tokens[]: Pointer to array of tokens (commands) entered by the user
+ * @param n: Number of tokens (commands) entered
+ * @param *tokens[]: Pointer to array of tokens (commands) entered by the user
  */
  void processCommand(int n, char *tokens[]) {
         /* Exit Program */
@@ -192,7 +192,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  * Function: startShell
  * --------------------
  * Handles startup processes for the shell:
- *  - Displays a welcome message
+ * Displays a welcome message
  */
  void startShell() {
      yellow();
@@ -208,7 +208,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  * Display closing message to user
  * Exit program
  */
-void closeShell(char **history, int hIndex) {
+void closeShell() {
      blue();
      printf("[Info] ");
      colourReset();

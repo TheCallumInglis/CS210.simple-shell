@@ -18,5 +18,5 @@ void processCommand(int n, char *tokens[]);
 /* Handles startup processes for the shell */
 void startShell();
 
-/* Close the Simple Shell, restore path */
+/* Close the Simple Shell */
 void closeShell();
