@@ -130,11 +130,11 @@ void clearBuffer(char command[]) {
  * the user and stop parsing any more commands. The program will continue, however it will only consider the first T_MAX
  * tokens that the user entered
  *
- * command[]: the users original input from fgets
- * tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
- * *tokens[]: Pointer to array of tokens (commands) entered by the user, to be filled by this function
+ * @param command[]: the users original input from fgets
+ * @param tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
+ * @param *tokens[]: Pointer to array of tokens (commands) entered by the user, to be filled by this function
  *
- * returns: the number of tokens entered by the user
+ * @return the number of tokens entered by the user
  *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
 int parseInput(char command[], int tIndex, char *tokens[]) {
@@ -170,10 +170,10 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  * If command not defined here, then we will fork and execute it as a system command. It may be the case that what the
  * user entered is also not a system command, in which case an error will be shown.
  *
- * n: Number of tokens (commands) entered
- * *tokens[]: Pointer to array of tokens (commands) entered by the user
- * **history: Pointer to String array of last executed commands
- * *hIndex: Pointer to index of next command to be stored in history (Pointer as we may update it in this function)
+ * @param n: Number of tokens (commands) entered
+ * @param *tokens[]: Pointer to array of tokens (commands) entered by the user
+ * @param **history: Pointer to String array of last executed commands
+ * @param *hIndex: Pointer to index of next command to be stored in history (Pointer as we may update it in this function)
  */
  void processCommand(int n, char *tokens[]) {
 
@@ -196,6 +196,10 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
         /* Display the current users home directory */
         } else if (strcmp(tokens[0], "gethome") == 0) {
             displayHome();
+
+        /* Display the current working directory */
+        } else if (strcmp(tokens[0], "getcwd") == 0) {
+            displayCWD();
 
         /* Not a command that we have defined, try to execute it as a system command */
         } else {
@@ -250,8 +254,14 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  void startShell() {
      originalPATH = getPath();
      originalHOME = getHome();
+     displayCWD();
 
+     printf("Moving to users' home directory...\n");
      chdir(getHome()); /* Navigate to users' home directory, NULL specifies home dir */
+     displayCWD();
+
+     displayHome();
+     displayPath();
 
      yellow();
      printf("=======================\n"
@@ -266,7 +276,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
   * Adds a directory to the system PATH
   * Checks that the directory does not already exist in path, if it does then the directory is not added
   *
-  * *newPath: String for the new directory to be added to the path
+  * @param *newPath: String for the new directory to be added to the path
   */
  void setPath(char *newPath){
      /* Check a path has been passed in */
@@ -366,7 +376,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  /**
   * Function getPath
   * ----------------
-  * Return the current environmental path as a string (Char pointer)
+  * @return the current environmental path as a string (Char pointer)
   */
  char *getPath() {
      return getenv("PATH");
@@ -375,7 +385,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  /**
   * Function displayPath
   * --------------------
-  * Display the current path
+  * @return the current path
   */
  void displayPath() {
      blue();
@@ -405,7 +415,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
   * Function getHome
   * ----------------
   * Return the current environmental home directory as a string (Char pointer)
-  * @return
+  * @return home directory
   */
  char *getHome() {
      return getenv("HOME");
@@ -426,12 +436,24 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  /**
   * Function printCwd
   * -----------------
-  * Returns the current working directory
+  * @return the current working directory
   * MAX_PATH defined as maximum length of filepath we can display
   */
  char *printCwd() {
      char cwd[MAX_PATH];
      return getcwd(cwd, MAX_PATH);
+ }
+
+ /**
+  * Function displayCWD
+  * -------------------
+  * @return Display the current working directory
+  */
+ void displayCWD() {
+     blue();
+     printf("[Info] ");
+     colourReset();
+     printf("Current working directory is: %s\n", printCwd());
  }
 
 /**
@@ -441,9 +463,17 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  * Display closing message to user
  * Exit program
  */
-void closeShell(char **history, int hIndex) {
+void closeShell() {
+     displayHome();
+     displayPath();
+
+     printf("Restoring original PATH & HOME variables\n");
+
      setenv("PATH", originalPATH, 1); /* Restore the original PATH */
      setenv("HOME", originalHOME, 1); /* Restore the original HOME */
+
+     displayHome();
+     displayPath();
 
      chdir(getHome());
 

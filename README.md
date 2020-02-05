@@ -15,4 +15,5 @@ Compile and run with the [GCC](https://gcc.gnu.org/) compiler: `gcc main.c main.
 | `getpath`	| Print system path |
 | `setpath` | Set system path   |
 | `gethome` | Print the home directory |
-| Note:|You can also enter any system command and this will be executed as an external process
+| `getcwd`  | Print the current working directory |
+| Note:|You can also enter any system command and this will be executed as an external process |
