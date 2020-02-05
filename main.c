@@ -380,15 +380,29 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
   * @param dir The new home directory
   */
  void setHome(char *dir) {
-     if (dir != NULL) {
-         setenv("HOME", dir, 1);
-         blue();
-         printf("[Info] ");
+     if (dir == NULL) {
+         red();
+         printf("[ERROR] ");
          colourReset();
-         printf("Home directory has been updated to: %s\n", getHome());
-     } else {
-         printf("[Error] You must specify a directory!\n");
+         printf("You must specify a directory!\n");
+         return;
      }
+
+     /* Check if path exists on system, can we read from it? */
+     if(access(dir, R_OK) != 0) {
+         red();
+         printf("[ERROR] ");
+         colourReset();
+         printf("Directory \"%s\" doesn't exist, or you do not have read access.\n", dir);
+
+         return;
+     }
+
+     setenv("HOME", dir, 1);
+     blue();
+     printf("[Info] ");
+     colourReset();
+     printf("Home directory has been updated to: %s\n", getHome());
  }
 
  /**
