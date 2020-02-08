@@ -404,6 +404,16 @@ void displayTokens(int tIndex, char *tokens[]) {
          return;
      }
 
+     /* Check we have an absolute path */
+     if(newPath[0] != '/') {
+         red();
+         printf("[ERROR] ");
+         colourReset();
+         printf("You must specify an absolute path to the directory \"%s\"\n", newPath);
+
+         return;
+     }
+
      /* Remove / from end of path if it exists */
      if (newPath[strlen(newPath)-1] == '/' && strlen(newPath) > 1) {
          newPath[strlen(newPath)-1] = 0;
