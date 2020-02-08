@@ -710,9 +710,7 @@ int isHistory(char *command, int hIndex) {
 
              /* Not valid, return -2 as sign of error, then prompt for next command */
              } else { return -2; }
-
-         // As soon as we see a character that isn't an arrow key, break out and continue
-         } else { break; }
+         }
      }
 
      /* Check we have a valid index */
