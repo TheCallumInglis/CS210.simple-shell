@@ -692,7 +692,7 @@ int initialiseHistory(char **history) {
  */
  int clearHistory(char **history) {
 
-     for (int i = 0; i < MAX_HISTORY; ++i) {
+     for (int i = 1; i < MAX_HISTORY; ++i) {
          history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
      }
 
@@ -701,7 +701,7 @@ int initialiseHistory(char **history) {
      colourReset();
      printf("Command History Cleared\n");
 
-     return 0; // Reset index for the new index
+     return 1; // Reset index for the new index
  }
 
 /**
