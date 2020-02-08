@@ -1,8 +1,8 @@
 #include "constants.h"
 
-/* TEMPORARILY GLOBAL */
 char* originalPATH; // PATH variable before the Simple Shell starts up
 char* originalHOME; // Home directory before the Simple Shell starts up
+int numCommands = 0; // Number of commands executed since Simple Shell start up
 
 /* Display prompt to the user */
 void prompt();
