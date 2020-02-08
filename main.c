@@ -262,6 +262,8 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  *  - Displays a welcome message
  */
  void startShell() {
+     system("clear"); // Clear terminal
+
      originalPATH = getPath();
      originalHOME = getHome();
      displayCWD();
