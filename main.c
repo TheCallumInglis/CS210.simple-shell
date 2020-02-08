@@ -282,6 +282,8 @@ void clearBuffer(char command[]) {
      originalPATH = getPath();
      originalHOME = getHome();
 
+     system("clear"); // Clear terminal
+
      cd(NULL); /* Navigate to users' home directory, NULL specifies home dir */
 
      yellow();
