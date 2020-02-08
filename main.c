@@ -759,8 +759,9 @@ int isHistory(char *command, int hIndex) {
 
          /* Re-run the last command */
          } else {
-             while (numCommands > 20) { numCommands -= 20; } // Adjust input to be in range of array
-             return numCommands;
+             index = numCommands;
+             while (index > 20) { index -= 20; } // Adjust input to be in range of array
+             return index;
          }
 
 
