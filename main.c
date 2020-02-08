@@ -314,7 +314,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
      }
 
      /* Check we have an absolute path */
-     if(newPath[0] != '/') {
+     if(newPath[0] != '/' && newPath[0] != '.') {
          red();
          printf("[ERROR] ");
          colourReset();
