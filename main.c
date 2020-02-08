@@ -70,6 +70,15 @@ int main(int argc, char const *argv[]) {
                 closeShell();
             }
 
+            /* Check for arrow keys */
+            int arrows = 0;
+            for (int i = 0; i < strlen(command); i++) // Check over the entire string
+                if (command[i] == '\33') // Arrow Key
+                    arrows++;
+
+            if (arrows > 0) // We can't process arrow keys so prompt user for next input
+                continue;
+
             /* Parse user input - Split up into tokens */
             tIndex = parseInput(command, tIndex, tokens);
 
