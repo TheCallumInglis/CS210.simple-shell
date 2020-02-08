@@ -316,22 +316,10 @@ void clearBuffer(char command[]) {
 
      /* Check if path exists on system, can we read from it? */
      if(access(newPath, R_OK) != 0) {
-         red();
-         printf("[ERROR] ");
+         yellow();
+         printf("[Warning] ");
          colourReset();
-         printf("Path \"%s\" doesn't exist, or you do not have read access.\n", newPath);
-
-         return;
-     }
-
-     /* Check we have an absolute path */
-     if(newPath[0] != '/' && newPath[0] != '.') {
-         red();
-         printf("[ERROR] ");
-         colourReset();
-         printf("You must specify an absolute path to the directory \"%s\"\n", newPath);
-
-         return;
+         printf("Path \"%s\" doesn't exist, or you do not have read access - Adding anyway.\n", newPath);
      }
 
      /* Remove / from end of path if it exists */
