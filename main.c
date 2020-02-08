@@ -431,6 +431,7 @@ void clearBuffer(char command[]) {
      strcpy(newPathCompare, newPath);
      strcat(newPathCompare, ":");
 
+
      /* Perform comparison, returns pointer if newPath found in PATH */
      if(strstr(pathCompare, newPathCompare) != NULL) {
          yellow();
@@ -608,11 +609,36 @@ void clearBuffer(char command[]) {
  * Restore original PATH and HOME, this was stored in the startShell() function
  * Display closing message to user
  * Exit program
+ *
+ * @param **history Array of history commands
+ * @param hIndex Index of the next command in history
  */
 void closeShell(){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
     cd(NULL); /* Navigate home */
+
+    /* Save history to file */
+    FILE *historyFP = fopen(".hist_list", "w"); /* Open a new file to write the history to, if the file already exists, its content is erased and it is treated as a new empty file*/
+
+    int c = 0; /* Count the number of history items we have saved, such that we know once all have been displayed */
+
+    while (c < MAX_HISTORY) { /* Stop when we have displayed the max number of items that could be in history */
+
+        if (strtok(history[hIndex], "\n") != NULL) { /* If there is a command (That's not null), then save it */
+            fprintf(historyFP, "%s\n", history[hIndex]);
+        }
+
+        hIndex = (hIndex + 1) % MAX_HISTORY; /* Increment the index we are now looking at */
+        c++; /* Increment number of commands saved */
+    }
+
+    fclose(historyFP); /* Close file stream */
+
+    blue();
+    printf("[Info] ");
+    colourReset();
+    printf("History saved to file\n");
 
     blue();
     printf("[Info] ");
@@ -684,8 +710,8 @@ int initialiseHistory(char **history) {
  * Is the command that was just entered a history command?
  * This also looks for arrow key presses as well, and determines if they should be considered a history invocation.
  *
- * @param *command The command to check
- * @param hIndex The next index to store a command in history
+ * @param *command The command as entered by the user
+ * @param hIndex The index where the next command should be stored
  *
  * @return   -1 = Not a history invocation
  *           -2 = Invalid command
@@ -747,17 +773,36 @@ int isHistory(char *command, int hIndex) {
                 minus = minus * 10; // Move all digits left 1 place, i.e. make 1 into 10
                 minus += strtol(c, &c, 10); // Add on the most recent number found
 
-            } else {
-                red();
-                printf("[ERROR] ");
-                colourReset();
-                printf("Command was not found: %s"
-                       "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
-                return -2;
-            }
+     /*  !! - Re-run last command */
+     if (command[1] == '!') {
+         if (hIndex - 1< 0) {  // Ensure we are not returning an index < 0
+             return hIndex - 1 + MAX_HISTORY;
+         } else {
+             return hIndex -1;
+         }
 
-            c++; /* Move onto next character */
-        }
+         /* !-<no> - Re-run command <no> characters ago */
+     } else if (command[1] == '-' && strlen(command) > 3) {
+         char *c = &command[2]; /* Take off the first 2 characters of command (!-) */
+         int minus = 0; /* Number of steps back to take */
+
+         /* Go through rest of !- command and store all of the numbers */
+         while (*c) {
+             if (isdigit(*c)) {
+                 minus = minus * 10; /* Move all digits left 1 place, i.e. make 1 into 10 */
+                 minus += strtol(c, &c, 10); /* Add on the most recent number found */
+
+             } else {
+                 red();
+                 printf("[ERROR] ");
+                 colourReset();
+                 printf("Command was not found: %s"
+                        "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
+                 return -2;
+             }
+
+             c++; /* Move onto next character */
+         }
 
         /* Out of range */
         if (minus == 0 || minus > 20) {
@@ -795,8 +840,8 @@ int isHistory(char *command, int hIndex) {
                 return -2;
             }
 
-            c++; /* Move onto next character */
-        }
+             c++; /* Move onto next character */
+         }
 
         if (index > 0 && index < MAX_HISTORY) {
             return index;
@@ -810,15 +855,15 @@ int isHistory(char *command, int hIndex) {
             return -2;
         }
 
-    } else { /* Invalid */
-        red();
-        printf("[ERROR] ");
-        colourReset();
-        printf("That command was not found: %s"
-               "  Perhaps you meant to pass in a history number? e.g. !<no>\n", command);
-        return -2;
-    }
-}
+     } else { /* Invalid */
+         red();
+         printf("[ERROR] ");
+         colourReset();
+         printf("That command was not found: %s"
+                "  Perhaps you meant to pass in a history number? e.g. !<no>\n", command);
+         return -2;
+     }
+ }
 
 /**
  * Function DisplayHistory
