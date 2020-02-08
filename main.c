@@ -11,15 +11,14 @@
         - Ctrl+D will invoke EOF, EOF will be interpreted as NULL when using fgets(). Therefore to detect Ctrl+D we must check if fgets() == NULL
             It is also worth noting that if Ctrl+D is pressed twice mid-line, then the input stream will be closed without a \n character at the end,
             so we must check for this case, and if required exit the program
-        - The command history (.hist_list) file will be saved in the user's home directory regardless of which directory they are currently in,
-            because the closeShell() function restores the user's home directory before saving the history structure to a file.
+        - History indexing starts at 1 - not 0. As such, the array for history has to be one bigger than the intended
+            size, i.e. it is 21, not 20
 
     Stage 1 - Prompt user, and read and parse user input, exit shell and initialise the working directory
     Stage 2 - Executing external commands
     Stage 3 - Setting the current directory to Home, and getting and setting the path
     Stage 4 - Allow users to change directory
     Stage 5 - Store last 20 commands in history and allow users to re-run the commands
-    Stage 6 - Persistent history - stores last 20 commands to a file on closing, reads the file and populates the history data structure on start up
 */
 
 #include <stdio.h>
@@ -56,6 +55,7 @@ int main(int argc, char const *argv[]) {
 
         /* Display Prompt */
         prompt();
+
 
         /* Read user input
          * Store the input in the input buffer "command", which has a size defined in MAX_COMMAND_LENGTH
@@ -110,8 +110,8 @@ int main(int argc, char const *argv[]) {
              * Copy command from history[rerunIndex] into command, and then carry on as normal.
              * Instead of processing what the user entered (i.e. !!, !<no>, !-<no>), run the history call instead.
              */
-            if (rerunIndex >= 0) {
-                strcpy(command, history[rerunIndex]); /* Copy command from history array */
+            if (rerunIndex > 0) {
+                strcpy(command, history[rerunIndex]); // Copy command from history array
 
                 /* Check there is something in this index of history */
                 if (strtok(history[rerunIndex], "\n") != NULL) {
@@ -142,9 +142,8 @@ int main(int argc, char const *argv[]) {
                 if (strtok(command, "\n") == NULL)
                     continue;
 
-                /* Copy command into history */
-                strcpy(history[hIndex], command);
-                hIndex = (hIndex + 1) % (MAX_HISTORY); /* Increment index for the next command */
+                strcpy(history[hIndex], command); // Copy command into history
+                hIndex = incrementHIndex(hIndex); // Increment index for the next command
             }
 
             /* Parse user input - Split up into tokens
@@ -246,19 +245,6 @@ void clearBuffer(char command[]) {
  }
 
 /**
- * Function displayTokens
- * ----------------------
- * Display each token, surrounded by "", as per "Stage 1: Testing" in the spec
- *
- * @param tIndex: Number of tokens (commands) entered
- * @param *tokens[]: Pointer to array of tokens (commands) entered by the user
- */
-void displayTokens(int tIndex, char *tokens[]) {
-    for (int i = 0; i < tIndex; i++)
-        printf("  \"%s\"\n", tokens[i]);
-}
-
-/**
  * Function: processCommand
  * ------------------------
  * Based on the first token of the users' input, decide what action is to be performed
@@ -295,6 +281,7 @@ void displayTokens(int tIndex, char *tokens[]) {
         } else if (strcmp(tokens[0], "gethome") == 0) {
             displayHome();
 
+        /* Change directory */
         } else if (strcmp(tokens[0], "cd") == 0) {
             cd(tokens[1]);
 
@@ -364,7 +351,9 @@ void displayTokens(int tIndex, char *tokens[]) {
      originalPATH = getPath();
      originalHOME = getHome();
 
-     cd(NULL); /* Navigate to users' home directory, NULL specifies home dir */
+     system("clear"); // Clear terminal
+
+     cd(NULL); // Navigate to users' home directory, NULL specifies home dir
 
      *hIndex = initialiseHistory(history); // Initialise history array and load history from file (if one exists)
 
@@ -394,6 +383,9 @@ void displayTokens(int tIndex, char *tokens[]) {
          return;
      }
 
+     blue();
+     printf("[Info] ");
+     colourReset();
      printf("Adding: %s to path\n", newPath);
 
      /* Check if path exists on system, can we read from it? */
@@ -402,6 +394,16 @@ void displayTokens(int tIndex, char *tokens[]) {
          printf("[ERROR] ");
          colourReset();
          printf("Path \"%s\" doesn't exist, or you do not have read access.\n", newPath);
+
+         return;
+     }
+
+     /* Check we have an absolute path */
+     if(newPath[0] != '/') {
+         red();
+         printf("[ERROR] ");
+         colourReset();
+         printf("You must specify an absolute path to the directory \"%s\"\n", newPath);
 
          return;
      }
@@ -539,7 +541,7 @@ void displayTokens(int tIndex, char *tokens[]) {
   * If filepath empty, "~" or "~/", go to users' home directory
   * Otherwise, check valid directory and go to that directory, otherwise display error message from errno
   *
-  * *filepath: new directory (Note, this could also be ../ or ./)
+  * @param *filepath: new directory (Note, this could also be ../ or ./)
   *
   * @TODO Issue 5 - Handle extra flags such as -P - Awaiting response from John
   */
@@ -605,14 +607,13 @@ void displayTokens(int tIndex, char *tokens[]) {
  * Function closeShell
  * ----------------------
  * Restore original PATH and HOME, this was stored in the startShell() function
- * Save command history
  * Display closing message to user
  * Exit program
  *
  * @param **history Array of history commands
  * @param hIndex Index of the next command in history
  */
-void closeShell(char **history, int hIndex){
+void closeShell(){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
     cd(NULL); /* Navigate home */
@@ -647,42 +648,36 @@ void closeShell(char **history, int hIndex){
 }
 
 /**
+ * Increment the index for the next command to be entered into history
+ * We are not using index 0 of history array, so there must be a special case to check for this
+ * @param hIndex The current index, where the last command was placed in history array
+ * @return newIndex The index where the next command should be placed in history array
+ */
+int incrementHIndex(int hIndex) {
+    int newIndex = (hIndex + 1) % (MAX_HISTORY); // Increment index for the next command
+
+    if (newIndex == 0) // We are not using index 0!
+        newIndex = 1;
+
+    return newIndex;
+}
+
+/**
  * function initialiseHistory
  * --------------------------
- * Allocate space to store a command at each index of the history array and
- * load commands from history file (if there is one)
+ * Allocate space to store a command at each index of the history array
  *
  * @param **history Array of history commands
  * @return the index of where the next command should be stored in the history array
  */
 int initialiseHistory(char **history) {
 
-     int hIndex = 0; /* history index based on the contents of the file */
-
-     FILE *fp = fopen(".hist_list", "r"); // Attempt to open history file
-
-     char buffer[MAX_COMMAND_LENGTH]; // Input buffer for file reading
+     int hIndex = 1; /* Initial history index  */
 
      // Initialise space for all history commands
-    for (int i = 0; i < MAX_HISTORY; ++i) {
+     for (int i = hIndex; i < MAX_HISTORY; ++i) {
         history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
-    }
-
-    // Load in previous commands from file, if file is present
-    if (fp != NULL) {
-        while ((fgets(buffer, MAX_COMMAND_LENGTH, fp)) != NULL) {
-            strtok(buffer, "\n"); // Remove trailing \n
-            strcpy(history[hIndex], buffer); // Copy this command into history array
-
-            hIndex = (hIndex + 1) % (MAX_HISTORY); // Increment file index, checking we haven't looped past MAX_HISTORY
-        }
-        fclose(fp);
-
-        blue();
-        printf("[Info] ");
-        colourReset();
-        printf("History loaded from file\n");
-    }
+     }
 
      return hIndex; // Reset index for the new index
 }
@@ -713,6 +708,7 @@ int initialiseHistory(char **history) {
  * Function isHistory
  * ------------------
  * Is the command that was just entered a history command?
+ * This also looks for arrow key presses as well, and determines if they should be considered a history invocation.
  *
  * @param *command The command as entered by the user
  * @param hIndex The index where the next command should be stored
@@ -722,11 +718,60 @@ int initialiseHistory(char **history) {
  *
  *           Otherwise returns the index of the command to be run, i.e. 0-19
  */
- int isHistory(char *command, int hIndex) {
-     /* Not a history invocation */
-     if (command[0] != '!') {
-         return -1;
+int isHistory(char *command, int hIndex) {
+
+    /* Check if up/down arrows pressed, and treat them as history calls
+     * Count number of up arrow presses, minus number of down arrow presses then compute history index to recall
+     * Note that index will be 0 in the event that we should just run a normal command
+     */
+    int index, arrows = 0;
+
+     for (int i = 0; i < strlen(command); i++) { // Check over the entire string
+         if (command[i] == '\33') { // Arrow Key
+             if(command[i+2] == 'A') { // UP
+                 index++;arrows++;
+
+             } else if(command[i+2] == 'B') { // DOWN
+                 index--;arrows++;
+
+             /* Not valid, return -2 as sign of error, then prompt for next command */
+             } else { return -2; }
+         }
      }
+
+     /* Check we have a valid index */
+     if (index > 0 && index <= 20) {
+
+         /* Ensure we are not returning an index < 1 (We are starting the indexing of history from 1) */
+         if (hIndex - index < 1) { return hIndex - index + MAX_HISTORY - 1; }
+         else { return hIndex - index; }
+
+     /* Not a valid command, return such, then prompt for next command */
+     } else if (index < 0 || index > 20 || arrows > 0) { return -2; }
+
+
+    /* Not a history invocation */
+    if (command[0] != '!') { return -1; }
+
+    /*  !! - Re-run last command */
+    if (command[1] == '!') {
+        if (hIndex - 1 < 1) { // Ensure we are not returning an index < 1 (We are starting the indexing of history from 1)
+            return hIndex - 1 + MAX_HISTORY - 1;
+        } else {
+            return hIndex - 1;
+        }
+
+    /* !-<no> - Re-run command <no> command(s) ago */
+    } else if (command[1] == '-' && strlen(command) > 3) {
+        char *c = &command[2]; // Take off the first 2 characters of command (i.e. remove "!-")
+
+        int minus = 0; // Number of steps back to take
+
+        /* Go through rest of "!-" command and store all of the numbers */
+        while (*c) {
+            if (isdigit(*c)) {
+                minus = minus * 10; // Move all digits left 1 place, i.e. make 1 into 10
+                minus += strtol(c, &c, 10); // Add on the most recent number found
 
      /*  !! - Re-run last command */
      if (command[1] == '!') {
@@ -759,58 +804,56 @@ int initialiseHistory(char **history) {
              c++; /* Move onto next character */
          }
 
-         /* Out of range */
-         if (minus == 0 || minus > 20) {
-             red();
-             printf("[ERROR] ");
-             colourReset();
-             printf("That command was not found: %s"
-                    "  Please enter a number between 1 and %d\n", command, MAX_HISTORY);
-             return -2;
-         }
+        /* Out of range */
+        if (minus == 0 || minus > 20) {
+            red();
+            printf("[ERROR] ");
+            colourReset();
+            printf("That command was not found: %s"
+                   "  Please enter a number between 1 and %d\n", command, MAX_HISTORY - 1);
+            return -2;
+        }
 
-         if (hIndex - minus < 0) { // Ensure we are not returning an index < 0
-             return hIndex - minus + MAX_HISTORY;
-         } else {
-             return hIndex - minus;
-         }
+        if (hIndex - minus < 1) { // Ensure we are not returning an index < 1 (We are starting the indexing of history from 1)
+            return hIndex - minus + MAX_HISTORY - 1;
+        } else {
+            return hIndex - minus;
+        }
 
-         /* !<no> - Re-run the command at index <no> */
-     } else if (strlen(command) > 2){
-         char *c = &command[1]; /* Take off the first 2 characters of command (!-) */
-         int index = 0; /* Index of command to be run */
+    /* !<no> - Re-run the command at index <no> */
+    } else if (strlen(command) > 2){
+        char *c = &command[1]; // Take off the first 2 character of command (!)
+        int index = 0; // Index of command to be run
 
-         /* Go through rest of !- command and store all of the numbers */
-         while (*c) {
-             if (isdigit(*c)) {
-                 index = index * 10; /* Move all digits left 1 place, i.e. make 1 into 10 */
-                 index += strtol(c, &c, 10); /* Add on the most recent number found */
+        /* Go through rest of "!" command and store all of the numbers */
+        while (*c) {
+            if (isdigit(*c)) {
+                index = index * 10; // Move all digits left 1 place, i.e. make 1 into 10
+                index += strtol(c, &c, 10); // Add on the most recent number found
 
-             } else {
-                 red();
-                 printf("[ERROR] ");
-                 colourReset();
-
-                 printf("That command was not found: %s"
-                        "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
-
-                 return -2;
-             }
+            } else {
+                red();
+                printf("[ERROR] ");
+                colourReset();
+                printf("That command was not found: %s"
+                       "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
+                return -2;
+            }
 
              c++; /* Move onto next character */
          }
 
-         if (index >= 0 && index < MAX_HISTORY) {
-             return index;
+        if (index > 0 && index < MAX_HISTORY) {
+            return index;
 
-         } else {
-             red();
-             printf("[ERROR] ");
-             colourReset();
-             printf("That command was not found: %s"
-                    "  Please enter a number between 0 and %d\n", command, MAX_HISTORY - 1);
-             return -2;
-         }
+        } else {
+            red();
+            printf("[ERROR] ");
+            colourReset();
+            printf("That command was not found: %s"
+                   "  Please enter a number between 1 and %d\n", command, MAX_HISTORY - 1);
+            return -2;
+        }
 
      } else { /* Invalid */
          red();
@@ -838,7 +881,7 @@ void dispHistory(int hIndex, char **history) {
      colourReset();
 
     int start = hIndex; /* hIndex points to the next element in the array */
-    int c = 0; /* Count the number of tokens that we have displayed */
+    int c = 1; /* Count the number of tokens that we have displayed */
 
     while (c < MAX_HISTORY) { /* Stop when we have displayed the max number of items that could be in history */
         /* If there is a command, then display it */
@@ -848,7 +891,7 @@ void dispHistory(int hIndex, char **history) {
         }
 
         /* Increment the index we are now looking at */
-        start = (start + 1) % MAX_HISTORY;
+        start = incrementHIndex(start);
 
         /* Increment number of tokens displayed */
         c++;
