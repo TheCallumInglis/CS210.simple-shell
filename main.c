@@ -613,7 +613,7 @@ void clearBuffer(char command[]) {
  * @param **history Array of history commands
  * @param hIndex Index of the next command in history
  */
-void closeShell(){
+void closeShell(char **history, int hIndex){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
     cd(NULL); /* Navigate home */
@@ -750,33 +750,15 @@ int isHistory(char *command, int hIndex) {
      } else if (index < 0 || index > 20 || arrows > 0) { return -2; }
 
 
-    /* Not a history invocation */
-    if (command[0] != '!') { return -1; }
-
-    /*  !! - Re-run last command */
-    if (command[1] == '!') {
-        if (hIndex - 1 < 1) { // Ensure we are not returning an index < 1 (We are starting the indexing of history from 1)
-            return hIndex - 1 + MAX_HISTORY - 1;
-        } else {
-            return hIndex - 1;
-        }
-
-    /* !-<no> - Re-run command <no> command(s) ago */
-    } else if (command[1] == '-' && strlen(command) > 3) {
-        char *c = &command[2]; // Take off the first 2 characters of command (i.e. remove "!-")
-
-        int minus = 0; // Number of steps back to take
-
-        /* Go through rest of "!-" command and store all of the numbers */
-        while (*c) {
-            if (isdigit(*c)) {
-                minus = minus * 10; // Move all digits left 1 place, i.e. make 1 into 10
-                minus += strtol(c, &c, 10); // Add on the most recent number found
+     /* Not a history invocation */
+     if (command[0] != '!') {
+         return -1;
+     }
 
      /*  !! - Re-run last command */
      if (command[1] == '!') {
-         if (hIndex - 1< 0) {  // Ensure we are not returning an index < 0
-             return hIndex - 1 + MAX_HISTORY;
+         if (hIndex - 1 < 1) {  // Ensure we are not returning an index < 0
+             return hIndex - 1 + MAX_HISTORY - 1;
          } else {
              return hIndex -1;
          }
@@ -804,56 +786,58 @@ int isHistory(char *command, int hIndex) {
              c++; /* Move onto next character */
          }
 
-        /* Out of range */
-        if (minus == 0 || minus > 20) {
-            red();
-            printf("[ERROR] ");
-            colourReset();
-            printf("That command was not found: %s"
-                   "  Please enter a number between 1 and %d\n", command, MAX_HISTORY - 1);
-            return -2;
-        }
+         /* Out of range */
+         if (minus == 0 || minus > 20) {
+             red();
+             printf("[ERROR] ");
+             colourReset();
+             printf("That command was not found: %s"
+                    "  Please enter a number between 1 and %d\n", command, MAX_HISTORY-1);
+             return -2;
+         }
 
-        if (hIndex - minus < 1) { // Ensure we are not returning an index < 1 (We are starting the indexing of history from 1)
-            return hIndex - minus + MAX_HISTORY - 1;
-        } else {
-            return hIndex - minus;
-        }
+         if (hIndex - minus < 1) { // Ensure we are not returning an index < 0
+             return hIndex - minus + MAX_HISTORY - 1;
+         } else {
+             return hIndex - minus;
+         }
 
-    /* !<no> - Re-run the command at index <no> */
-    } else if (strlen(command) > 2){
-        char *c = &command[1]; // Take off the first 2 character of command (!)
-        int index = 0; // Index of command to be run
+         /* !<no> - Re-run the command at index <no> */
+     } else if (strlen(command) > 2){
+         char *c = &command[1]; // Take off the first 2 character of command (!)
+         int index = 0; /* Index of command to be run */
 
-        /* Go through rest of "!" command and store all of the numbers */
-        while (*c) {
-            if (isdigit(*c)) {
-                index = index * 10; // Move all digits left 1 place, i.e. make 1 into 10
-                index += strtol(c, &c, 10); // Add on the most recent number found
+         /* Go through rest of !- command and store all of the numbers */
+         while (*c) {
+             if (isdigit(*c)) {
+                 index = index * 10; /* Move all digits left 1 place, i.e. make 1 into 10 */
+                 index += strtol(c, &c, 10); /* Add on the most recent number found */
 
-            } else {
-                red();
-                printf("[ERROR] ");
-                colourReset();
-                printf("That command was not found: %s"
-                       "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
-                return -2;
-            }
+             } else {
+                 red();
+                 printf("[ERROR] ");
+                 colourReset();
+
+                 printf("That command was not found: %s"
+                        "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
+
+                 return -2;
+             }
 
              c++; /* Move onto next character */
          }
 
-        if (index > 0 && index < MAX_HISTORY) {
-            return index;
+         if (index > 0 && index < MAX_HISTORY) {
+             return index;
 
-        } else {
-            red();
-            printf("[ERROR] ");
-            colourReset();
-            printf("That command was not found: %s"
-                   "  Please enter a number between 1 and %d\n", command, MAX_HISTORY - 1);
-            return -2;
-        }
+         } else {
+             red();
+             printf("[ERROR] ");
+             colourReset();
+             printf("That command was not found: %s"
+                    "  Please enter a number between 1 and %d\n", command, MAX_HISTORY - 1);
+             return -2;
+         }
 
      } else { /* Invalid */
          red();

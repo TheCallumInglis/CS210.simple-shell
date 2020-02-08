@@ -35,7 +35,7 @@ void cd(char *filepath);
 char *printCwd();
 
 /* Close the Simple Shell, restore path and save command history */
-void closeShell();
+void closeShell(char **history, int hIndex);
 
 /* Increment index of next command in history */
 int incrementHIndex(int hIndex);
