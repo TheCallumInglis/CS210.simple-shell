@@ -662,28 +662,6 @@ void closeShell(char **history, int hIndex){
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
     cd(NULL); /* Navigate home */
 
-    /* Save history to file */
-    FILE *historyFP = fopen(".hist_list", "w"); /* Open a new file to write the history to, if the file already exists, its content is erased and it is treated as a new empty file*/
-
-    int c = 0; /* Count the number of history items we have saved, such that we know once all have been displayed */
-
-    while (c < MAX_HISTORY) { /* Stop when we have displayed the max number of items that could be in history */
-
-        if (strtok(history[hIndex], "\n") != NULL) { /* If there is a command (That's not null), then save it */
-            fprintf(historyFP, "%s\n", history[hIndex]);
-        }
-
-        hIndex = (hIndex + 1) % MAX_HISTORY; /* Increment the index we are now looking at */
-        c++; /* Increment number of commands saved */
-    }
-
-    fclose(historyFP); /* Close file stream */
-
-    blue();
-    printf("[Info] ");
-    colourReset();
-    printf("History saved to file\n");
-
     blue();
     printf("[Info] ");
     colourReset();
