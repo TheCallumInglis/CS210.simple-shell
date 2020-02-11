@@ -45,14 +45,16 @@ int main(int argc, char const *argv[]) {
     int tIndex; /* Number of tokens entered per command. Points to where next token should be placed in *tokens[] */
 
 
-
-
     /* Initialise History */
     char **history = malloc(MAX_HISTORY * sizeof(char*)); // Array to store last 20 commands entered by user
     int hIndex; // Index of where the next command should be stored in history array
 
+    /* Initialise Alias */
+    char **alias = malloc(MAX_HISTORY * sizeof(char*));
+    int aIndex; // Index of where the next alias should be stored in alias array
+
     /* Initialise Shell */
-    startShell(history, &hIndex);
+    startShell(history, &hIndex, alias, &aIndex);
 
     /* Main Loop */
     for (;;) {
@@ -160,7 +162,7 @@ int main(int argc, char const *argv[]) {
                 continue;
 
             /* Process each of the tokens entered by the user */
-            processCommand(tIndex, tokens, history, &hIndex);
+            processCommand(tIndex, tokens, history, &hIndex, alias, &aIndex);
 
         /* EOF, End program. Also handles Ctrl+D */
         } else {
@@ -248,23 +250,6 @@ void clearBuffer(char command[]) {
      return tIndex;
  }
 
-/**
- * Function displayTokens
- * ----------------------
- * Display each token, surrounded by "", as per "Stage 1: Testing" in the spec
- *
- * @param tIndex: Number of tokens (commands) entered
- * @param *tokens[]: Pointer to array of tokens (commands) entered by the user
- */
-void displayTokens(int tIndex, char *tokens[]) {
-    for (int i = 0; i < tIndex; i++)
-        printf("  \"%s\"\n", tokens[i]);
-}
-
-
-
-
-
 
 /**
  * Function: processCommand
@@ -280,98 +265,92 @@ void displayTokens(int tIndex, char *tokens[]) {
  * @param *tokens[]: Pointer to array of tokens (commands) entered by the user
  * @param **history: Pointer to String array of last executed commands
  * @param *hIndex: Pointer to index of next command to be stored in history (Pointer as we may update it in this function)
+ * @param
+ * @param
  */
- void processCommand(int n, char *tokens[], char **history, int *hIndex) {
-
-
-     char *array[9][100];
-
-        array[0][10] = "hello";
-
-
-
-
+ void processCommand(int n, char *tokens[], char **history, int *hIndex, char **alias, int *aIndex) {
 
      /* Exit Program */
-        if (strcmp(tokens[0], "exit") == 0) {
-            closeShell(history, *hIndex);
+    if (strcmp(tokens[0], "exit") == 0) {
+        closeShell(history, *hIndex);
 
-        /* Add a path to environmental PATH variable */
-        } else if (strcmp(tokens[0], "setpath") == 0) {
-            setPath(tokens[1]);
+    /* Add a path to environmental PATH variable */
+    } else if (strcmp(tokens[0], "setpath") == 0) {
+        setPath(tokens[1]);
 
-        /* Display the current stage of environmental PATH variable */
-        } else if (strcmp(tokens[0], "getpath") == 0) {
-            displayPath();
+    /* Display the current stage of environmental PATH variable */
+    } else if (strcmp(tokens[0], "getpath") == 0) {
+        displayPath();
 
-        /* Set the users' home directory */
-        } else if (strcmp(tokens[0], "sethome") == 0) {
-            setHome(tokens[1]);
+    /* Set the users' home directory */
+    } else if (strcmp(tokens[0], "sethome") == 0) {
+        setHome(tokens[1]);
 
-        /* Display the current users home directory */
-        } else if (strcmp(tokens[0], "gethome") == 0) {
-            displayHome();
+    /* Display the current users home directory */
+    } else if (strcmp(tokens[0], "gethome") == 0) {
+        displayHome();
 
-        } else if (strcmp(tokens[0], "cd") == 0) {
-            cd(tokens[1]);
+    } else if (strcmp(tokens[0], "cd") == 0) {
+        cd(tokens[1]);
 
-        /* Display history to the user */
-        } else if (strcmp(tokens[0], "history") == 0) {
-            dispHistory(*hIndex, history);
+    /* Display history to the user */
+    } else if (strcmp(tokens[0], "history") == 0) {
+        dispHistory(*hIndex, history);
 
-        } else if (strcmp(tokens[0], "alias") == 0) {
+    } else if (strcmp(tokens[0], "alias") == 0) {
+        *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2]);
+
+    } else if (strcmp(tokens[0], "displayalias") == 0) {
+        dispAlias(alias, *aIndex);
+
+//    } else if (strcmp(tokens[0], "printA") == 0) {
+//            printf("%s %s\n", alias[0], alias[1]);
 
 
+    /* Clear all commands from history */
+    } else if (strcmp(tokens[0], "clearhistory") == 0) {
+        *hIndex = clearHistory(history);
 
-        } else if (strcmp(tokens[0], "printA") == 0) {
+    /* Not a command that we have defined, try to execute it as a system command */
+    } else {
+        /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
+        id_t pid = fork(); /* Process ID */
 
-                printf("%s\n", array[0][10]);
+        /* Something has went wrong with the new process */
+        if (pid < 0) {
+            red();
+            printf("[ERROR] ");
+            colourReset();
+            printf("Error spawning child process...\n");
 
+        /* Child process */
+        } else if (pid == 0) {
 
-        /* Clear all commands from history */
-        } else if (strcmp(tokens[0], "clearhistory") == 0) {
-            *hIndex = clearHistory(history);
-
-        /* Not a command that we have defined, try to execute it as a system command */
-        } else {
-            /* Fork a child process, with help from Operating Systems and Concepts, 9th Edition, Page 118 */
-            id_t pid = fork(); /* Process ID */
-
-            /* Something has went wrong with the new process */
-            if (pid < 0) {
+            /* Try to execute the external command. We pass in the command (The first token), then pass in the args
+             *
+             * execvp takes into account the $PATH environment variable and looks for the command
+             * there.
+             *
+             * If a command starts with a /, then the PATH is ignored and instead the file at the specified path
+             * is executed instead. e.g. /usr/lib/python3 myScript.py
+             *
+             * Returns -1 on error, in which case we can assume that the command was not found or there was an
+             * error with the command. execvp will set errno to indicate the error, but will not return the error
+             * that was encountered.
+             */
+            if (execvp(tokens[0], tokens) == -1) { /* Execute command, with arguments. Returns -1 on error */
                 red();
                 printf("[ERROR] ");
                 colourReset();
-                printf("Error spawning child process...\n");
-
-            /* Child process */
-            } else if (pid == 0) {
-
-                /* Try to execute the external command. We pass in the command (The first token), then pass in the args
-                 *
-                 * execvp takes into account the $PATH environment variable and looks for the command
-                 * there.
-                 *
-                 * If a command starts with a /, then the PATH is ignored and instead the file at the specified path
-                 * is executed instead. e.g. /usr/lib/python3 myScript.py
-                 *
-                 * Returns -1 on error, in which case we can assume that the command was not found or there was an
-                 * error with the command. execvp will set errno to indicate the error, but will not return the error
-                 * that was encountered.
-                 */
-                if (execvp(tokens[0], tokens) == -1) { /* Execute command, with arguments. Returns -1 on error */
-                    red();
-                    printf("[ERROR] ");
-                    colourReset();
-                    printf("That command was not found: %s\n", tokens[0]);
-                }
-
-                exit(0); /* Return to parent */
-
-            } else { /* Parent Process */
-                wait(NULL); /* Wait for child process to finish */
+                printf("That command was not found: %s\n", tokens[0]);
             }
+
+            exit(0); /* Return to parent */
+
+        } else { /* Parent Process */
+            wait(NULL); /* Wait for child process to finish */
         }
+    }
 }
 
 /**
@@ -385,14 +364,17 @@ void displayTokens(int tIndex, char *tokens[]) {
  *
  * @param hIndex: The index that will hold the next command in history array
  * @param **history: The array that will hold previous commands entered by the user
+ * @param **alias: The array that will hold all alias'
+ * @param aIndex: The index for where the next alias should be stored
  */
- void startShell(char** history, int* hIndex) {
+ void startShell(char** history, int* hIndex, char** alias, int* aIndex) {
      originalPATH = getPath();
      originalHOME = getHome();
 
      cd(NULL); /* Navigate to users' home directory, NULL specifies home dir */
 
      *hIndex = initialiseHistory(history); // Initialise history array and load history from file (if one exists)
+     *aIndex = initialiseAlias(alias); // Initialise alias
 
      yellow();
      printf("=======================\n"
@@ -400,18 +382,6 @@ void displayTokens(int tIndex, char *tokens[]) {
             "=======================\n");
      colourReset();
  }
-
- void addAlias(char *alias, char *command){
-     /* having issues passing tokens into the function
-      * currently assigning elements in command processing  */
-
-
-
-
- }
-
-
-
 
  /**
   * Function setPath
@@ -895,4 +865,47 @@ void dispHistory(int hIndex, char **history) {
      blue();
      printf(" = Command History End =\n");
      colourReset();
+}
+
+
+
+int initialiseAlias(char** alias) {
+    int aIndex = 0;
+
+    // Initialise space for all alias'
+    for (int i = 0; i < MAX_ALIAS; ++i) {
+        alias[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
+    }
+
+    return aIndex;
+}
+
+int addAlias(char **alias, int aIndex, char *command, char *newName){
+    strcpy(alias[aIndex], command);
+    strcpy(alias[aIndex+1], newName);
+
+    return aIndex + 2;
+}
+
+void dispAlias(char **alias, int aIndex) {
+    blue();
+    printf(" = Alias Begin =\n");
+    colourReset();
+
+    int start = aIndex;
+    int c = 0; // Number of alias' displayed
+
+    while (c < MAX_ALIAS) {
+        /* If there is an alias, then display it */
+        if (strtok(alias[c], "\n") != NULL) {
+            printf(" %i\t%s\t%s\n", c, strtok(alias[c], "\n"), strtok(alias[c+1], "\n"));
+        }
+
+        c++;
+        c++;
+    }
+
+    blue();
+    printf(" = Alias End =\n");
+    colourReset();
 }

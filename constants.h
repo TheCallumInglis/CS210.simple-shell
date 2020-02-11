@@ -4,3 +4,4 @@
 #define DELIMITERS " \t|><&;\n" /* Tokens as taken from the spec, addition of \n as well */
 #define MAX_PATH 255 /* Max size of the CWD */
 #define MAX_HISTORY 20 /* Max number of commands to store in the history */
+#define MAX_ALIAS 20 /* Number of alias' to store (Store 10) */
