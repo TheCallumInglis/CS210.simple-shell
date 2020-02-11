@@ -145,32 +145,32 @@ void clearBuffer(char command[]) {
  * @return the number of tokens entered by the user
  *         *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
-int parseInput(char command[], int tIndex, char *tokens[]) {
+ int parseInput(char command[], int tIndex, char *tokens[]) {
 
-    tIndex = 0; /* Initialise token index */
-    tokens[tIndex] = strtok(command, DELIMITERS); /* Take the first token from input */
+     tIndex = 0; /* Initialise token index */
+     tokens[tIndex] = strtok(command, DELIMITERS); /* Take the first token from input */
 
-    while(tokens[tIndex] != NULL) { /* The last token will be NULL, keep reading tokens until we get to the last one */
+     while(tokens[tIndex] != NULL) { /* The last token will be NULL, keep reading tokens until we get to the last one */
 
-        /* There are now more tokens than we have space for */
-        if (tIndex >= T_MAX) {
-            yellow();
-            printf("[Warning] ");
-            colourReset();
-            printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
+         /* There are now more tokens than we have space for */
+         if (tIndex >= T_MAX) {
+             yellow();
+             printf("[Warning] ");
+             colourReset();
+             printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
                     T_MAX);
-            return tIndex;
-        }
+             return tIndex;
+         }
 
-        tIndex++; /* Increment number of tokens */
+         tIndex++; /* Increment number of tokens */
 
-        tokens[tIndex] = strtok(NULL, DELIMITERS); /* Take next token from the input and add to tokens array */
-    }
+         tokens[tIndex] = strtok(NULL, DELIMITERS); /* Take next token from the input and add to tokens array */
+     }
 
-    /* Hold a command as we build it up whilst checking for quotes at either end
-     * Count the number of tokens that we remove */
-    char *commandQuotes = malloc(MAX_COMMAND_LENGTH);
-    int numRemoved;
+     /* Hold a command as we build it up whilst checking for quotes at either end
+      * Count the number of tokens that we remove */
+     char *commandQuotes = malloc(MAX_COMMAND_LENGTH);
+     int numRemoved;
 
      for (int i = 0; i < tIndex; ++i) {
          /* Does this token begin with a quote? Check it's either 1 character long or doesn't end with a quote */
@@ -178,6 +178,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
 
              numRemoved = 0; // Keep track of the number of tokens we are removing
              strcpy(commandQuotes, tokens[i]); // We will build up a string with a full command surrounded by quotes
+             commandQuotes++; // Removing the leading quote
 
              /* Compare every token after this one, concatenate it with the command we are building up
               * If the token ends with a quote then this is the end of the command, so exit the loop */
@@ -191,14 +192,15 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
 
                      j = tIndex; // Exit this for loop
 
-                 /* This token does not end with a quote, just concatenate */
+                     /* This token does not end with a quote, just concatenate */
                  } else {
                      strcat(commandQuotes, " ");
                      strcat(commandQuotes, tokens[j]);
                  }
              }
 
-             /* Copy this new longer token into the correct index of the tokens array */
+             /* Remove trailing quote then copy this new longer token into the correct index of the tokens array */
+             if (commandQuotes[strlen(commandQuotes)-1] == '"') { commandQuotes[strlen(commandQuotes)-1] = 0; }
              tokens[i] = malloc(MAX_COMMAND_LENGTH);
              strcpy(tokens[i], commandQuotes);
 
@@ -209,11 +211,16 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
 
              /* Decrement the number of tokens in the array */
              tIndex -= numRemoved;
+
+         } else {
+             // Remove leading and trailing quotes
+             if (tokens[i][0] == '"' && strlen(tokens[i]) > 1) { tokens[i]++; }
+             if (tokens[i][strlen(tokens[i]) - 1] == '"') { tokens[i][strlen(tokens[i]) - 1] = 0; }
          }
      }
 
-    return tIndex;
-}
+     return tIndex;
+ }
 
 /**
  * Function displayTokens
@@ -254,7 +261,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  */
  void startShell() {
 
-//     system("clear"); // Clear terminal
+     system("clear"); // Clear terminal
 
      yellow();
      printf("=======================\n"
