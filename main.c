@@ -145,6 +145,7 @@ int main(int argc, char const *argv[]) {
                 /* Copy command into history */
                 strcpy(history[hIndex], command);
                 hIndex = incrementHIndex(hIndex); /* Increment index for the next command */
+                numCommands++; // Increment number of commands run since startup
             }
 
             /* Parse user input - Split up into tokens
@@ -213,13 +214,15 @@ void clearBuffer(char command[]) {
  * We also perform a check to see if we've exceeded the size of the tokens array, if we have, then display a message to
  * the user and stop parsing any more commands. The program will continue, however it will only consider the first T_MAX
  * tokens that the user entered
+ * We will check if there are any tokens that have been entered with spaces, such as a filename or directory. These
+ * will be identifiable as they have a quote at both ends of the strings, e.g. "/home/username/Documents/Folder With Space"
  *
  * @param command[]: the users original input from fgets
  * @param tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
  * @param *tokens[]: Pointer to array of tokens (commands) entered by the user, to be filled by this function
  *
  * @return the number of tokens entered by the user
- *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
+ *         *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
  int parseInput(char command[], int tIndex, char *tokens[]) {
 
@@ -242,21 +245,62 @@ void clearBuffer(char command[]) {
 
          tokens[tIndex] = strtok(NULL, DELIMITERS); /* Take next token from the input and add to tokens array */
      }
+
+     /* Hold a command as we build it up whilst checking for quotes at either end
+      * Count the number of tokens that we remove */
+     char *commandQuotes = malloc(MAX_COMMAND_LENGTH);
+     int numRemoved;
+
+     for (int i = 0; i < tIndex; ++i) {
+         /* Does this token begin with a quote? Check it's either 1 character long or doesn't end with a quote */
+         if (tokens[i][0] == '"' && (tokens[i][strlen(tokens[i]) - 1] != '"' || strlen(tokens[i]) == 1)) {
+
+             numRemoved = 0; // Keep track of the number of tokens we are removing
+             strcpy(commandQuotes, tokens[i]); // We will build up a string with a full command surrounded by quotes
+             commandQuotes++; // Removing the leading quote
+
+             /* Compare every token after this one, concatenate it with the command we are building up
+              * If the token ends with a quote then this is the end of the command, so exit the loop */
+             for (int j = i+1; j < tIndex; ++j) {
+                 numRemoved++;
+
+                 /* This token ends with a quote, so concatenate and then exit the loop */
+                 if (tokens[j][strlen(tokens[j]) - 1] == '"'){
+                     strcat(commandQuotes, " ");
+                     strcat(commandQuotes, tokens[j]);
+
+                     j = tIndex; // Exit this for loop
+
+                     /* This token does not end with a quote, just concatenate */
+                 } else {
+                     strcat(commandQuotes, " ");
+                     strcat(commandQuotes, tokens[j]);
+                 }
+             }
+
+             /* Remove trailing quote then copy this new longer token into the correct index of the tokens array */
+             if (commandQuotes[strlen(commandQuotes)-1] == '"') { commandQuotes[strlen(commandQuotes)-1] = 0; }
+             tokens[i] = malloc(MAX_COMMAND_LENGTH);
+             strcpy(tokens[i], commandQuotes);
+
+             /* Shift all elements in tokens array to the left, relative to the number of tokens we removed */
+             for (int k = i + 1; k <= tIndex - numRemoved; ++k) {
+                 tokens[k] = tokens[k+numRemoved];
+             }
+
+             /* Decrement the number of tokens in the array */
+             tIndex -= numRemoved;
+
+         } else {
+             // Remove leading and trailing quotes
+             if (tokens[i][0] == '"' && strlen(tokens[i]) > 1) { tokens[i]++; }
+             if (tokens[i][strlen(tokens[i]) - 1] == '"') { tokens[i][strlen(tokens[i]) - 1] = 0; }
+         }
+     }
+
      return tIndex;
  }
 
-/**
- * Function displayTokens
- * ----------------------
- * Display each token, surrounded by "", as per "Stage 1: Testing" in the spec
- *
- * @param tIndex: Number of tokens (commands) entered
- * @param *tokens[]: Pointer to array of tokens (commands) entered by the user
- */
-void displayTokens(int tIndex, char *tokens[]) {
-    for (int i = 0; i < tIndex; i++)
-        printf("  \"%s\"\n", tokens[i]);
-}
 
 /**
  * Function: processCommand
@@ -540,8 +584,6 @@ void displayTokens(int tIndex, char *tokens[]) {
   * Otherwise, check valid directory and go to that directory, otherwise display error message from errno
   *
   * *filepath: new directory (Note, this could also be ../ or ./)
-  *
-  * @TODO Issue 5 - Handle extra flags such as -P - Awaiting response from John
   */
  void cd(char *filepath) {
 
@@ -690,7 +732,7 @@ int initialiseHistory(char **history) {
             strcpy(history[hIndex], buffer); // Copy this command into history array
 
             hIndex = incrementHIndex(hIndex); // Increment file index, checking we haven't looped past MAX_HISTORY
-
+            numCommands++;
         }
         fclose(fp);
 
@@ -717,10 +759,10 @@ int initialiseHistory(char **history) {
          history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
      }
 
-     blue();
-     printf("[Info] ");
-     colourReset();
+     blue(); printf("[Info] "); colourReset();
      printf("Command History Cleared\n");
+
+     numCommands = 0; // Commands displayed since shell startup
 
      return 1; // Reset index for the new index
  }
@@ -737,14 +779,14 @@ int initialiseHistory(char **history) {
  * @return   -1 = Not a history invocation
  *           -2 = Invalid command
  *
- *           Otherwise returns the index of the command to be run, i.e. 0-19
+ *           Otherwise returns the index of the command to be run, i.e. 1-20
  */
  int isHistory(char *command, int hIndex) {
 
-    /* Check if up/down arrows pressed, and treat them as history calls
-     * Count number of up arrow presses, minus number of down arrow presses then compute history index to recall
-     * Note that index will be 0 in the event that we should just run a normal command
-     */
+     /* Check if up/down arrows pressed, and treat them as history calls
+      * Count number of up arrow presses, minus number of down arrow presses then compute history index to recall
+      * Note that index will be 0 in the event that we should just run a normal command
+      */
      int index, arrows = 0;
 
      for (int i = 0; i < strlen(command); i++) { // Check over the entire string
@@ -771,19 +813,31 @@ int initialiseHistory(char **history) {
      } else if (index < 0 || index > 20 || arrows > 0) { return -2; }
 
 
-
      /* Not a history invocation */
-     if (command[0] != '!') {
-         return -1;
-     }
+     if (command[0] != '!') { return -1; }
+
+
+     /* Calculate the index of the first command available in history */
+     int minCommand = numCommands - MAX_HISTORY + 2;
+     if (minCommand < 1) { minCommand = 1; }
 
      /*  !! - Re-run last command */
      if (command[1] == '!') {
-         if (hIndex - 1 < 1) {  // Ensure we are not returning an index < 0
-             return hIndex - 1 + MAX_HISTORY - 1;
+
+         /* There is no history so we can't actually display anything! Give user an error message */
+         if (numCommands == 0) {
+             red(); printf("[ERROR] "); colourReset();
+             printf("That history invocation was invalid: %s"
+                    "\tYou must build up a history before you can recall previous commands.\n", command);
+             return -2;
+
+             /* Re-run the last command */
          } else {
-             return hIndex -1;
+             index = numCommands;
+             while (index > 20) { index -= 20; } // Adjust input to be in range of array
+             return index;
          }
+
 
          /* !-<no> - Re-run command <no> characters ago */
      } else if (command[1] == '-' && strlen(command) > 3) {
@@ -797,11 +851,9 @@ int initialiseHistory(char **history) {
                  minus += strtol(c, &c, 10); /* Add on the most recent number found */
 
              } else {
-                 red();
-                 printf("[ERROR] ");
-                 colourReset();
+                 red(); printf("[ERROR] "); colourReset();
                  printf("Command was not found: %s"
-                        "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
+                        "\tIt looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
                  return -2;
              }
 
@@ -809,25 +861,22 @@ int initialiseHistory(char **history) {
          }
 
          /* Out of range */
-         if (minus == 0 || minus > 20) {
-             red();
-             printf("[ERROR] ");
-             colourReset();
-             printf("That command was not found: %s"
-                    "  Please enter a number between 1 and %d\n", command, MAX_HISTORY-1);
+         if (minus == 0 || minus > 20 || minus > numCommands) {
+             red(); printf("[ERROR] "); colourReset();
+             printf("That history invocation was invalid: %s", command);
+             if (minCommand > numCommands) { printf("\tYou must build up a history before you can recall previous commands.\n"); }
+             else { printf("\tPlease enter a number between %i and %d\n", minCommand, numCommands); }
              return -2;
          }
 
-         if (hIndex - minus < 1) { // Ensure we are not returning an index < 0
-             return hIndex - minus + MAX_HISTORY - 1;
-         } else {
-             return hIndex - minus;
-         }
+         /* Ensure we are not returning an index < 0 */
+         if (hIndex - minus < 1) { return hIndex - minus + MAX_HISTORY - 1; }
+         else { return hIndex - minus; }
 
          /* !<no> - Re-run the command at index <no> */
      } else if (strlen(command) > 2){
          char *c = &command[1]; // Take off the first 2 character of command (!)
-         int index = 0; /* Index of command to be run */
+         index = 0; /* Index of command to be run */
 
          /* Go through rest of !- command and store all of the numbers */
          while (*c) {
@@ -836,12 +885,9 @@ int initialiseHistory(char **history) {
                  index += strtol(c, &c, 10); /* Add on the most recent number found */
 
              } else {
-                 red();
-                 printf("[ERROR] ");
-                 colourReset();
-
+                 red(); printf("[ERROR] "); colourReset();
                  printf("That command was not found: %s"
-                        "  It looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
+                        "\tIt looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
 
                  return -2;
              }
@@ -849,24 +895,25 @@ int initialiseHistory(char **history) {
              c++; /* Move onto next character */
          }
 
-         if (index > 0 && index < MAX_HISTORY) {
-             return index;
+         /* Index out of range, either too small or too large. Display appropriate message */
+         if (index < minCommand || index > numCommands) {
+             red(); printf("[ERROR] "); colourReset();
+             printf("That history invocation was invalid: %s", command);
+             if (minCommand > numCommands) { printf("\tYou must build up a history before you can recall previous commands.\n"); }
+             else { printf("\tPlease enter a number between %i and %d\n", minCommand, numCommands); }
+             return -2;
 
          } else {
-             red();
-             printf("[ERROR] ");
-             colourReset();
-             printf("That command was not found: %s"
-                    "  Please enter a number between 1 and %d\n", command, MAX_HISTORY - 1);
-             return -2;
+             while (index > 20) { index -= 20; } // Adjust input to be in range of array
+             return index;
          }
 
+
+
      } else { /* Invalid */
-         red();
-         printf("[ERROR] ");
-         colourReset();
+         red(); printf("[ERROR] "); colourReset();
          printf("That command was not found: %s"
-                "  Perhaps you meant to pass in a history number? e.g. !<no>\n", command);
+                "\tPerhaps you meant to pass in a history number? e.g. !<no>\n", command);
          return -2;
      }
  }
@@ -880,30 +927,36 @@ int initialiseHistory(char **history) {
  * @param hIndex: The index of the next command in history array
  * @param **history: The array of previous commands entered by the user
  */
-void dispHistory(int hIndex, char **history) {
+ void dispHistory(int hIndex, char **history) {
 
-     blue();
-     printf(" = Command History Begin =\n");
-     colourReset();
+     blue(); printf(" = Command History Begin =\n"); colourReset();
 
-    int start = hIndex; /* hIndex points to the next element in the array */
-    int c = 1; /* Count the number of tokens that we have displayed */
+     int start = hIndex; /* hIndex points to the next element in the array */
+     int c = 1; /* Count the number of tokens that we have displayed */
+     int display; /* Index of the command to be displayed, relative to the number of commands since shell startup */
+     int calcIndex = 0; /* Index of the command to be displayed, relative to the array holding the history */
 
-    while (c < MAX_HISTORY) { /* Stop when we have displayed the max number of items that could be in history */
-        /* If there is a command, then display it */
+     /* Stop when we have displayed the max number of items that could be in history */
+     while (c < MAX_HISTORY) {
+         if (strtok(history[start], "\n") != NULL) { // If there is a command, then display it
 
-        if (strtok(history[start], "\n") != NULL) {
-            printf(" %i\t%s\n", start, strtok(history[start], "\n"));
-        }
+             /* Calculate the index of the current command being displayed, checking it's not negative */
+             if (numCommands + 1 - MAX_HISTORY + c < 0) { display = c; }
+             else { display = numCommands + 1 - MAX_HISTORY + c; }
 
-        /* Increment the index we are now looking at */
-        start = incrementHIndex(start);
+             /* Calculate the index of the current command relative to the array holding the history
+              * If > 20, then keep removing 20 until we have a valid index */
+             calcIndex = display;
+             while (calcIndex > 20) { calcIndex -= 20; }
 
-        /* Increment number of tokens displayed */
-        c++;
-    }
+             /* Display command index (Since startup), followed by the command from the array */
+             printf(" %i\t%s\n", display, strtok(history[calcIndex], "\n"));
+         }
 
-     blue();
-     printf(" = Command History End =\n");
-     colourReset();
-}
+         start = incrementHIndex(start); // Increment the index we are now looking at
+         c++; // Increment number of tokens displayed
+     }
+
+     blue(); printf(" = Command History End =\n"); colourReset();
+ }
+
