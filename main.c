@@ -282,7 +282,16 @@ void displayTokens(int tIndex, char *tokens[]) {
  */
  void processCommand(int n, char *tokens[], char **history, int *hIndex) {
 
-        /* Exit Program */
+
+     char *array[9][100];
+
+        array[0][10] = "hello";
+
+
+
+
+
+     /* Exit Program */
         if (strcmp(tokens[0], "exit") == 0) {
             closeShell(history, *hIndex);
 
@@ -310,15 +319,12 @@ void displayTokens(int tIndex, char *tokens[]) {
             dispHistory(*hIndex, history);
 
         } else if (strcmp(tokens[0], "alias") == 0) {
-            Alias[0][0] = tokens[1];
-            Alias[0][1] = tokens[2];
 
-            printf("%s", Alias[0][0]);
-            printf(" %s\n", Alias[0][1]);
 
 
         } else if (strcmp(tokens[0], "printA") == 0) {
 
+                printf("%s\n", array[0][10]);
 
 
         /* Clear all commands from history */
@@ -394,9 +400,12 @@ void displayTokens(int tIndex, char *tokens[]) {
      colourReset();
  }
 
- void addAlias(char *tokens[]){
+ void addAlias(char *alias, char *command){
      /* having issues passing tokens into the function
       * currently assigning elements in command processing  */
+
+
+
 
  }
 
