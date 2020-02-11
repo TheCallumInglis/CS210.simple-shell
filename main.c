@@ -135,6 +135,8 @@ void clearBuffer(char command[]) {
  * We also perform a check to see if we've exceeded the size of the tokens array, if we have, then display a message to
  * the user and stop parsing any more commands. The program will continue, however it will only consider the first T_MAX
  * tokens that the user entered
+ * We will check if there are any tokens that have been entered with spaces, such as a filename or directory. These
+ * will be identifiable as they have a quote at both ends of the strings, e.g. "/home/username/Documents/Folder With Space"
  *
  * @param command[]: the users original input from fgets
  * @param tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
@@ -164,6 +166,52 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
 
         tokens[tIndex] = strtok(NULL, DELIMITERS); /* Take next token from the input and add to tokens array */
     }
+
+    /* Hold a command as we build it up whilst checking for quotes at either end
+     * Count the number of tokens that we remove */
+    char *commandQuotes = malloc(MAX_COMMAND_LENGTH);
+    int numRemoved;
+
+     for (int i = 0; i < tIndex; ++i) {
+         /* Does this token begin with a quote? Check it's either 1 character long or doesn't end with a quote */
+         if (tokens[i][0] == '"' && (tokens[i][strlen(tokens[i]) - 1] != '"' || strlen(tokens[i]) == 1)) {
+
+             numRemoved = 0; // Keep track of the number of tokens we are removing
+             strcpy(commandQuotes, tokens[i]); // We will build up a string with a full command surrounded by quotes
+
+             /* Compare every token after this one, concatenate it with the command we are building up
+              * If the token ends with a quote then this is the end of the command, so exit the loop */
+             for (int j = i+1; j < tIndex; ++j) {
+                 numRemoved++;
+
+                 /* This token ends with a quote, so concatenate and then exit the loop */
+                 if (tokens[j][strlen(tokens[j]) - 1] == '"'){
+                     strcat(commandQuotes, " ");
+                     strcat(commandQuotes, tokens[j]);
+
+                     j = tIndex; // Exit this for loop
+
+                 /* This token does not end with a quote, just concatenate */
+                 } else {
+                     strcat(commandQuotes, " ");
+                     strcat(commandQuotes, tokens[j]);
+                 }
+             }
+
+             /* Copy this new longer token into the correct index of the tokens array */
+             tokens[i] = malloc(MAX_COMMAND_LENGTH);
+             strcpy(tokens[i], commandQuotes);
+
+             /* Shift all elements in tokens array to the left, relative to the number of tokens we removed */
+             for (int k = i + 1; k <= tIndex - numRemoved; ++k) {
+                 tokens[k] = tokens[k+numRemoved];
+             }
+
+             /* Decrement the number of tokens in the array */
+             tIndex -= numRemoved;
+         }
+     }
+
     return tIndex;
 }
 
@@ -206,7 +254,7 @@ int parseInput(char command[], int tIndex, char *tokens[]) {
  */
  void startShell() {
 
-     system("clear"); // Clear terminal
+//     system("clear"); // Clear terminal
 
      yellow();
      printf("=======================\n"
