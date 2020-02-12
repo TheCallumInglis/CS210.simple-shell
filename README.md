@@ -14,6 +14,7 @@ Compile and run with the [GCC](https://gcc.gnu.org/) compiler: `gcc main.c main.
 | `Ctrl+D` 	| Exit the program 	|
 | `getpath`	| Print system path |
 | `setpath` | Set system path   |
+| `addpath` | Append a directory to system path  |
 | `cd <dir>`| Change Directory to \<dir\>, where \<dir\> can be a relative or absolute path |
 | `cd ~`    | Change Directory to the users' home directory |
 | `cd ~/<dir>` | Change Directory to a path relative to the users' home directory, e.g. ~/Documents |

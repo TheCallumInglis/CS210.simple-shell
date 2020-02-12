@@ -64,9 +64,7 @@ int main(int argc, char const *argv[]) {
              * contain the \n at the end, but the input will be of a valid length
              */
             if (command[strlen(command)-1] != '\n' && strlen(command) > MAX_COMMAND_LENGTH - 2) {
-                red();
-                printf("[ERROR] ");
-                colourReset();
+                red(); printf("[Error] "); colourReset();
                 printf("Input too long. The maximum command length is %i, please try again.\n\n", MAX_COMMAND_LENGTH - 2);
                 clearBuffer(command); /* Clear the input buffer before we ask for the next input */
                 continue; /* Can't execute this command, so ask user for next input */
@@ -174,11 +172,8 @@ void clearBuffer(char command[]) {
 
          /* There are now more tokens than we have space for */
          if (tIndex >= T_MAX) {
-             yellow();
-             printf("[Warning] ");
-             colourReset();
-             printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
-                    T_MAX);
+             yellow(); printf("[Warning] "); colourReset();
+             printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n", T_MAX);
              return tIndex;
          }
 
@@ -254,8 +249,6 @@ void clearBuffer(char command[]) {
  *
  * @param n: Number of tokens (commands) entered
  * @param *tokens[]: Pointer to array of tokens (commands) entered by the user
- * @param **history: Pointer to String array of last executed commands
- * @param *hIndex: Pointer to index of next command to be stored in history (Pointer as we may update it in this function)
  */
  void processCommand(int n, char *tokens[]) {
 
@@ -263,24 +256,45 @@ void clearBuffer(char command[]) {
         if (strcmp(tokens[0], "exit") == 0) {
             closeShell();
 
-        /* Add a path to environmental PATH variable */
-        } else if (strcmp(tokens[0], "setpath") == 0) {
+        /* Set environmental PATH variable */
+        } else
+        if (strcmp(tokens[0], "setpath") == 0) {
+            // Ensure only one argument entered
+            if (n > 2) { red(); printf("[Error] "); colourReset(); printf("\"setpath\" only accepts one argument. Try calling \"setpath <new path>\"\n"); return;}
             setPath(tokens[1]);
 
-        /* Display the current stage of environmental PATH variable */
+            /* Append a directory to environmental PATH variable */
+        } else if (strcmp(tokens[0], "addpath") == 0) {
+            // Ensure only one argument entered
+            if (n > 2) {red(); printf("[Error] "); colourReset(); printf("\"addpath\" only accepts one argument. Try calling \"addpath <new path>\"\n"); return;}
+            addPath(tokens[1]);
+
+            /* Display the current stage of environmental PATH variable */
         } else if (strcmp(tokens[0], "getpath") == 0) {
+            // Ensure no arguments entered
+            if (n > 1) {red(); printf("[Error] "); colourReset(); printf("\"getpath\" does not accept any arguments. Try calling \"getpath\" by itself\n"); return;}
             displayPath();
 
-        /* Set the users' home directory */
+            /* Set the users' home directory */
         } else if (strcmp(tokens[0], "sethome") == 0) {
+            // Ensure only one argument entered
+            if (n > 2) {red(); printf("[Error] "); colourReset(); printf("\"sethome\" only accepts one argument. Try calling \"sethome <new home dir>\"\n"); return;}
             setHome(tokens[1]);
 
-        /* Display the current users home directory */
+            /* Display the current users home directory */
         } else if (strcmp(tokens[0], "gethome") == 0) {
+            // Ensure no arguments entered
+            if (n > 1) {red(); printf("[Error] "); colourReset(); printf("\"gethome\" does not accept any arguments. Try calling \"gethome\" by itself\n"); return;}
             displayHome();
+
+            /* Display the current working directory */
+        } else if (strcmp(tokens[0], "getcwd") == 0) {
+            displayCWD();
 
         /* Change directory */
         } else if (strcmp(tokens[0], "cd") == 0) {
+            // Ensure max of 1 argument
+            if (n > 2) {red(); printf("[Error] "); colourReset(); printf("\"cd\" only accepts zero or one arguments. Try calling \"cd\" or \"cd <dir>\"\n"); return;}
             cd(tokens[1]);
 
         /* Not a command that we have defined, try to execute it as a system command */
@@ -290,9 +304,7 @@ void clearBuffer(char command[]) {
 
             /* Something has went wrong with the new process */
             if (pid < 0) {
-                red();
-                printf("[ERROR] ");
-                colourReset();
+                red(); printf("[Error] "); colourReset();
                 printf("Error spawning child process...\n");
 
             /* Child process */
@@ -311,9 +323,7 @@ void clearBuffer(char command[]) {
                  * that was encountered.
                  */
                 if (execvp(tokens[0], tokens) == -1) { /* Execute command, with arguments. Returns -1 on error */
-                    red();
-                    printf("[ERROR] ");
-                    colourReset();
+                    red(); printf("[Error] "); colourReset();
                     printf("That command was not found: %s\n", tokens[0]);
                 }
 
@@ -349,19 +359,42 @@ void clearBuffer(char command[]) {
  }
 
  /**
-  * Function setPath
+ * Function setPath
+ * ----------------
+ * Sets the enviromental variable PATH to newPath
+ * @param newPath: String for the new directory to be added to path
+ */
+ void setPath(char *newPath) {
+     if (newPath == NULL) {
+         red(); printf("[Error] "); colourReset();
+         printf("You must specify a directory!\n");
+         return;
+     }
+
+     /* Check if path exists on system, can we read from it? */
+     if(access(newPath, R_OK) != 0) {
+         red(); printf("[Error] "); colourReset();
+         printf("Directory \"%s\" doesn't exist, or you do not have read access.\n", newPath);
+         return;
+     }
+
+     setenv("PATH", newPath, 1);
+     blue(); printf("[Info] "); colourReset();
+     printf("PATH has been updated to: %s\n", getPath());
+ }
+
+/**
+  * Function addPath
   * ----------------
-  * Adds a directory to the system PATH
+  * Appends a directory to the system PATH
   * Checks that the directory does not already exist in path, if it does then the directory is not added
   *
   * @param *newPath: String for the new directory to be added to the path
   */
- void setPath(char *newPath){
+ void addPath(char *newPath){
      /* Check a path has been passed in */
      if (newPath == NULL) {
-         red();
-         printf("[Error] ");
-         colourReset();
+         red(); printf("[Error] "); colourReset();
          printf("You must specify a path\n");
 
          return;
@@ -371,9 +404,7 @@ void clearBuffer(char command[]) {
 
      /* Check if path exists on system, can we read from it? */
      if(access(newPath, R_OK) != 0) {
-         yellow();
-         printf("[Warning] ");
-         colourReset();
+         yellow(); printf("[Warning] "); colourReset();
          printf("Path \"%s\" doesn't exist, or you do not have read access - Adding anyway.\n", newPath);
      }
 
@@ -402,10 +433,7 @@ void clearBuffer(char command[]) {
 
      /* Perform comparison, returns pointer if newPath found in PATH */
      if(strstr(pathCompare, newPathCompare) != NULL) {
-         yellow();
-         printf("[WARNING] ");
-         colourReset();
-
+         yellow(); printf("[Warning] "); colourReset();
          printf("%s already exists in PATH\n", newPath);
          return;
      }
@@ -425,6 +453,7 @@ void clearBuffer(char command[]) {
      setenv("PATH", buffer, 1);
 
      /* Display the new PATH */
+     blue(); printf("[Info] "); colourReset();
      printf("Path has been updated to: %s\n",  getPath());
  }
 
@@ -443,9 +472,7 @@ void clearBuffer(char command[]) {
   * Display the current path
   */
  void displayPath() {
-     blue();
-     printf("[Info] ");
-     colourReset();
+     blue(); printf("[Info] "); colourReset();
      printf("Current path is: %s\n", getPath());
  }
 
@@ -456,27 +483,21 @@ void clearBuffer(char command[]) {
   */
  void setHome(char *dir) {
      if (dir == NULL) {
-         red();
-         printf("[ERROR] ");
-         colourReset();
+         red(); printf("[Error] "); colourReset();
          printf("You must specify a directory!\n");
          return;
      }
 
      /* Check if path exists on system, can we read from it? */
      if(access(dir, R_OK) != 0) {
-         red();
-         printf("[ERROR] ");
-         colourReset();
+         red(); printf("[Error] "); colourReset();
          printf("Directory \"%s\" doesn't exist, or you do not have read access.\n", dir);
 
          return;
      }
 
      setenv("HOME", dir, 1);
-     blue();
-     printf("[Info] ");
-     colourReset();
+     blue(); printf("[Info] "); colourReset();
      printf("Home directory has been updated to: %s\n", getHome());
  }
 
@@ -495,10 +516,29 @@ void clearBuffer(char command[]) {
  * Display the users home directory
  */
  void displayHome() {
-     blue();
-     printf("[Info] ");
-     colourReset();
+     blue(); printf("[Info] "); colourReset();
      printf("Current home directory is: %s\n", getHome());
+ }
+
+ /**
+ * Function printCwd
+ * -----------------
+ * @return the current working directory
+ * MAX_PATH defined as maximum length of filepath we can display
+ */
+ char *printCwd() {
+     char cwd[MAX_PATH];
+     return getcwd(cwd, MAX_PATH);
+ }
+
+ /**
+  * Function displayCWD
+  * -------------------
+  * @return Display the current working directory
+  */
+ void displayCWD() {
+     blue(); printf("[Info] "); colourReset();
+     printf("Current working directory is: %s\n", printCwd());
  }
 
  /**
@@ -510,8 +550,6 @@ void clearBuffer(char command[]) {
   * Otherwise, check valid directory and go to that directory, otherwise display error message from errno
   *
   * @param *filepath: new directory (Note, this could also be ../ or ./)
-  *
-  * @TODO Issue 5 - Handle extra flags such as -P - Awaiting response from John
   */
  void cd(char *filepath) {
 
@@ -551,24 +589,15 @@ void clearBuffer(char command[]) {
      } else {
          /* Try to open the path passed in by the user */
          if (opendir(filepath) == NULL) { /* Failed to open, display error from errno and return */
-             perror("Error");
+             perror(filepath);
+             red(); printf("[Error] "); colourReset();
+             printf("Please check %s exists and you have access\n", filepath);
              return;
          }
 
          /* Navigate to the path */
          chdir(filepath);
      }
- }
-
- /**
-  * Function printCwd
-  * -----------------
-  * @return the current working directory
-  * MAX_PATH defined as maximum length of filepath we can display
-  */
- char *printCwd() {
-     char cwd[MAX_PATH];
-     return getcwd(cwd, MAX_PATH);
  }
 
 /**
@@ -583,9 +612,7 @@ void closeShell() {
      setenv("HOME", originalHOME, 1); /* Restore the original HOME */
      cd(NULL); /* Navigate home */
 
-     blue();
-     printf("[Info] ");
-     colourReset();
+     blue(); printf("[Info] "); colourReset();
      printf("Exiting shell... Goodbye!\n"); /* Closing message */
      exit(0); /* End program */
  }

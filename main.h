@@ -19,8 +19,11 @@ void processCommand(int n, char *tokens[]);
 /* Handles startup processes for the shell */
 void startShell();
 
-/* Add new directory to the environmental variable PATH*/
+/* Set a new PATH variable */
 void setPath(char *newPath);
+
+/* Append new directory to the environmental variable PATH*/
+void addPath(char *newPath);
 
 /* Return the current PATH */
 char *getPath();
@@ -28,11 +31,11 @@ char *getPath();
 /* Display the current path */
 void displayPath();
 
-/* Change the working directory */
-void cd(char *filepath);
-
 /* Returns the current working directory */
 char *printCwd();
+
+/* Change the working directory */
+void cd(char *filepath);
 
 /* Close the Simple Shell, restore path */
 void closeShell();
@@ -45,3 +48,6 @@ char *getHome();
 
 /* Display the users' home directory */
 void displayHome();
+
+/* Display the users Current Working Directory */
+void displayCWD();
