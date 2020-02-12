@@ -19,8 +19,11 @@ void processCommand(int n, char *tokens[], char **history, int *hIndex);
 /* Handles startup processes for the shell */
 void startShell(char** history, int* hIndex);
 
-/* Add new directory to the environmental variable PATH*/
+/* Set a new PATH variable */
 void setPath(char *newPath);
+
+/* Append new directory to the environmental variable PATH*/
+void addPath(char *newPath);
 
 /* Return the current PATH */
 char *getPath();
@@ -60,3 +63,7 @@ char *getHome();
 
 /* Display the users' home directory */
 void displayHome();
+
+/* Display the users Current Working Directory */
+void displayCWD();
+
