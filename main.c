@@ -257,8 +257,7 @@ void clearBuffer(char command[]) {
             closeShell();
 
         /* Set environmental PATH variable */
-        } else
-        if (strcmp(tokens[0], "setpath") == 0) {
+        } else if (strcmp(tokens[0], "setpath") == 0) {
             // Ensure only one argument entered
             if (n > 2) { red(); printf("[Error] "); colourReset(); printf("\"setpath\" only accepts one argument. Try calling \"setpath <new path>\"\n"); return;}
             setPath(tokens[1]);
