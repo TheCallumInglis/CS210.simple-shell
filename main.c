@@ -54,9 +54,7 @@ int main(int argc, char const *argv[]) {
              * contain the \n at the end, but the input will be of a valid length
              */
             if (command[strlen(command)-1] != '\n' && strlen(command) > MAX_COMMAND_LENGTH - 2) {
-                red();
-                printf("[ERROR] ");
-                colourReset();
+                red(); printf("[ERROR] "); colourReset();
                 printf("Input too long. The maximum command length is %i, please try again.\n\n", MAX_COMMAND_LENGTH - 2);
                 clearBuffer(command); /* Clear the input buffer before we ask for the next input */
                 continue; /* Can't execute this command, so ask user for next input */
@@ -154,11 +152,8 @@ void clearBuffer(char command[]) {
 
          /* There are now more tokens than we have space for */
          if (tIndex >= T_MAX) {
-             yellow();
-             printf("[Warning] ");
-             colourReset();
-             printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
-                    T_MAX);
+             yellow(); printf("[Warning] "); colourReset();
+             printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n", T_MAX);
              return tIndex;
          }
 
@@ -277,9 +272,7 @@ void clearBuffer(char command[]) {
  * Exit program
  */
 void closeShell() {
-     blue();
-     printf("[Info] ");
-     colourReset();
+     blue(); printf("[Info] "); colourReset();
      printf("Exiting shell... Goodbye!\n"); /* Closing message */
      exit(0); /* End program */
  }
