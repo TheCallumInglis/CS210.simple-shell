@@ -14,6 +14,7 @@ Compile and run with the [GCC](https://gcc.gnu.org/) compiler: `gcc main.c main.
 | `Ctrl+D` 	| Exit the program 	|
 | `getpath`	| Print system path |
 | `setpath` | Set system path   |
+| `addpath` | Append a directory to system path |
 | `history` | Print history contents as a numbered list of most recent commands, ordered least to most recent |
 | `clearhistory` | Clear all commands from history |
 | `!!`      | Invoke the last from history |
