@@ -19,8 +19,11 @@ void processCommand(int n, char *tokens[]);
 /* Handles startup processes for the shell */
 void startShell();
 
-/* Add new directory to the environmental variable PATH*/
+/* Set a new PATH variable */
 void setPath(char *newPath);
+
+/* Append new directory to the environmental variable PATH*/
+void addPath(char *newPath);
 
 /* Return the current PATH */
 char *getPath();
