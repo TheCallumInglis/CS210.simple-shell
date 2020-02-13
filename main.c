@@ -902,7 +902,7 @@ int initialiseAlias(char** alias) {
     for (int i = 0; i < MAX_ALIAS; ++i) {
         alias[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
         alias[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char)); // REMOVE ONCE NIALL IS DONE!!!!!!!
-        printf("i=%i, s=%s\n", i, alias[i]);
+
     }
 
     return aIndex;
@@ -912,7 +912,6 @@ int addAlias(char **alias, int aIndex, char *newName, char *command){
 
 
     for(int i = 1; i < 20; i+=2){
-        printf("Comparing: %s with %s at index %i\n", alias[i], command, i);
         if(strcmp(alias[i], command) == 0){
             blue();printf("[Info] "); colourReset();
             printf("This command is aliased under: %s\n", alias[i-1]);
@@ -939,7 +938,7 @@ void dispAlias(char **alias, int aIndex) {
 
     int start = aIndex;
     int c = 0; // Number of alias' displayed
-    printf("i\tCommand\tAlias\n");
+    printf(" i\tAlias\tCommand\n");
     while (c < MAX_ALIAS) {
         /* If there is an alias, then display it */
         if (strtok(alias[c], "\n") != NULL) {
@@ -960,17 +959,21 @@ void dispAlias(char **alias, int aIndex) {
  int unAlias(char **alias, int aIndex, char *command) {
 
     for(int i = 0; i < 20;) {
-        if (strcmp(command, alias[i]) == 0) {
-            printf("removing alias for %s\n", alias[i]);
+        if (strcmp(command, alias[i+1]) == 0) {
+            printf("removing alias for %s\n", alias[i+1]);
             for (int j = i+2; j < aIndex; ++j) {
                 alias[j-2] = alias[j];
+
             }
             alias[aIndex-1] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
             alias[aIndex-2] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
+
+            return aIndex-2;
         }
         i = i + 2;
     }
 
+    return aIndex;
  }
 
 
