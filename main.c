@@ -153,12 +153,12 @@ int main(int argc, char const *argv[]) {
             }
 
 
-            for(int i = 1; i < 20;){
-                if(alias[i] == command[1]) {
-                    printf("%s\n", strtok(alias[i+1], "\n"));
-                }
-                i = i + 2;
-            }
+//            for(int i = 1; i < 20;){
+//                if(alias[i] == command[1]) {
+//                    printf("%s\n", strtok(alias[i+1], "\n"));
+//                }
+//                i = i + 2;
+//            }
 
 
 
@@ -323,7 +323,7 @@ void clearBuffer(char command[]) {
         *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2]);
 
     } else if (strcmp(tokens[0], "unalias") == 0){
-        *aIndex = unAlias(alias, *aIndex, tokens[1], tokens[2]);
+        *aIndex = unAlias(alias, *aIndex, tokens[1]);
 
     } else if (strcmp(tokens[0], "displayalias") == 0) {
         dispAlias(alias, *aIndex);
@@ -907,8 +907,8 @@ int initialiseAlias(char** alias) {
 }
 
 int addAlias(char **alias, int aIndex, char *command, char *newName){
-    strcpy(alias[aIndex], command);
-    strcpy(alias[aIndex+1], newName);
+    strcpy(alias[aIndex], newName);
+    strcpy(alias[aIndex+1], command);
 
     return aIndex + 2;
 }
@@ -924,7 +924,7 @@ void dispAlias(char **alias, int aIndex) {
     while (c < MAX_ALIAS) {
         /* If there is an alias, then display it */
         if (strtok(alias[c], "\n") != NULL) {
-            printf(" %i\t%s\t%s\n", c, strtok(alias[c], "\n"), strtok(alias[c+1], "\n"));
+            printf(" %i\t%s\t%s\n", c/2, strtok(alias[c], "\n"), strtok(alias[c+1], "\n"));
         }
 
         c++;
@@ -939,25 +939,24 @@ void dispAlias(char **alias, int aIndex) {
 
 
 
- int unAlias(char **alias, int aIndex, char *command, char *newName) {
+ int unAlias(char **alias, int aIndex, char *command) {
 
 
     for(int i = 0; i < 20;) {
-        if (strcmp(newName, alias[i + 1]) == 0) {
+        if (strcmp(command, alias[i]) == 0) {
             printf("removing alias for %s\n", alias[i]);
 
-            free(alias[i+1]);
-            free(alias[i]);
 
+            for (int j = i+2; j < aIndex; ++j) {
+                alias[j-2] = alias[j];
+            }
 
+            alias[aIndex-1] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
+            alias[aIndex-2] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
 
         }
         i = i + 2;
     }
-
-    return aIndex - 2;
-
-
 
  }
 
