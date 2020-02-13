@@ -60,7 +60,7 @@ char *getHome();
 void displayHome();
 
 /* adds the users input alias into the alias array*/
-int addAlias(char **alias, int aIndex, char *command, char *newName);
+int addAlias(char **alias, int aIndex, char *newName, char *command);
 
 int initialiseAlias(char** alias);
 

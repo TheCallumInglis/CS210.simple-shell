@@ -901,32 +901,33 @@ int initialiseAlias(char** alias) {
     // Initialise space for all alias'
     for (int i = 0; i < MAX_ALIAS; ++i) {
         alias[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
-//        alias[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
+        alias[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char)); // REMOVE ONCE NIALL IS DONE!!!!!!!
         printf("i=%i, s=%s\n", i, alias[i]);
     }
 
     return aIndex;
 }
 
-int addAlias(char **alias, int aIndex, char *command, char *newName){
-    int found = 0;
+int addAlias(char **alias, int aIndex, char *newName, char *command){
 
-    for(int i = 0; i < 20; i+=2){
+
+    for(int i = 1; i < 20; i+=2){
         printf("Comparing: %s with %s at index %i\n", alias[i], command, i);
         if(strcmp(alias[i], command) == 0){
-            printf("this command is already present: %i, %s\n", i, alias[i]);
-            alias[i] = newName;
-            found = 1;
+            blue();printf("[Info] "); colourReset();
+            printf("This command is aliased under: %s\n", alias[i-1]);
+            blue();printf("[Info] "); colourReset();
+            printf("Overriding to: %s\n", newName);
+
+            strcpy(alias[i-1], newName);
+            return aIndex;
+
         }
+
     }
 
-    if (found == 0) {
-        strcpy(alias[aIndex], newName);
-        strcpy(alias[aIndex+1], command);
-    }
-
-
-
+    strcpy(alias[aIndex], newName);
+    strcpy(alias[aIndex+1], command);
 
     return aIndex + 2;
 }
@@ -957,7 +958,6 @@ void dispAlias(char **alias, int aIndex) {
 
 
  int unAlias(char **alias, int aIndex, char *command) {
-
 
     for(int i = 0; i < 20;) {
         if (strcmp(command, alias[i]) == 0) {
