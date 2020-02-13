@@ -152,6 +152,22 @@ int main(int argc, char const *argv[]) {
                 hIndex = (hIndex + 1) % (MAX_HISTORY); /* Increment index for the next command */
             }
 
+
+            for(int i = 1; i < 20;){
+                if(alias[i] == command[1]) {
+                    printf("%s\n", strtok(alias[i+1], "\n"));
+                }
+                i = i + 2;
+            }
+
+
+
+
+
+
+
+
+
             /* Parse user input - Split up into tokens
              * Returns the number of tokens entered by the user
              */
@@ -161,6 +177,11 @@ int main(int argc, char const *argv[]) {
             if (tIndex == 0)
                 continue;
 
+
+
+
+
+
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens, history, &hIndex, alias, &aIndex);
 
@@ -169,6 +190,7 @@ int main(int argc, char const *argv[]) {
             printf("\n");
             closeShell(history, hIndex);
         }
+
     }
 }
 
@@ -299,6 +321,9 @@ void clearBuffer(char command[]) {
 
     } else if (strcmp(tokens[0], "alias") == 0) {
         *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2]);
+
+    } else if (strcmp(tokens[0], "unalias") == 0){
+        *aIndex = unAlias(alias, *aIndex, tokens[1], tokens[2]);
 
     } else if (strcmp(tokens[0], "displayalias") == 0) {
         dispAlias(alias, *aIndex);
@@ -676,6 +701,7 @@ int initialiseHistory(char **history) {
         history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
     }
 
+
     // Load in previous commands from file, if file is present
     if (fp != NULL) {
         while ((fgets(buffer, MAX_COMMAND_LENGTH, fp)) != NULL) {
@@ -909,3 +935,30 @@ void dispAlias(char **alias, int aIndex) {
     printf(" = Alias End =\n");
     colourReset();
 }
+
+
+
+
+ int unAlias(char **alias, int aIndex, char *command, char *newName) {
+
+
+    for(int i = 0; i < 20;) {
+        if (strcmp(newName, alias[i + 1]) == 0) {
+            printf("removing alias for %s\n", alias[i]);
+
+            free(alias[i+1]);
+            free(alias[i]);
+
+
+
+        }
+        i = i + 2;
+    }
+
+    return aIndex - 2;
+
+
+
+ }
+
+

@@ -66,3 +66,5 @@ int initialiseAlias(char** alias);
 
 void dispAlias(char **alias, int aIndex);
 
+int unAlias(char **alias, int aIndex, char *command, char *newName);
+
