@@ -319,14 +319,17 @@ void clearBuffer(char command[]) {
     } else if (strcmp(tokens[0], "history") == 0) {
         dispHistory(*hIndex, history);
 
+    } else if(strcmp(tokens[0], "alias") == 0 && tokens[1] == NULL) {
+        dispAlias(alias, *aIndex);
+
     } else if (strcmp(tokens[0], "alias") == 0) {
         *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2]);
 
     } else if (strcmp(tokens[0], "unalias") == 0){
         *aIndex = unAlias(alias, *aIndex, tokens[1]);
 
-    } else if (strcmp(tokens[0], "displayalias") == 0) {
-        dispAlias(alias, *aIndex);
+ //   } else if (strcmp(tokens[0], "displayalias") == 0) {
+       // dispAlias(alias, *aIndex);
 
 //    } else if (strcmp(tokens[0], "printA") == 0) {
 //            printf("%s %s\n", alias[0], alias[1]);
@@ -910,21 +913,33 @@ int initialiseAlias(char** alias) {
 
 int addAlias(char **alias, int aIndex, char *newName, char *command){
 
+    if(aIndex >= 20){
+        yellow();
+        printf("Warning!\n");
+        colourReset();
+        printf("No more alias' can be set\n");
 
-    for(int i = 1; i < 20; i+=2){
-        if(strcmp(alias[i], command) == 0){
-            blue();printf("[Info] "); colourReset();
-            printf("This command is aliased under: %s\n", alias[i-1]);
-            blue();printf("[Info] "); colourReset();
-            printf("Overriding to: %s\n", newName);
+        return aIndex;
+    } else {
 
-            strcpy(alias[i-1], newName);
-            return aIndex;
+        for (int i = 1; i < 20; i += 2) {
+            if (strcmp(alias[i], command) == 0) {
+                blue();
+                printf("[Info] ");
+                colourReset();
+                printf("This command is aliased under: %s\n", alias[i - 1]);
+                blue();
+                printf("[Info] ");
+                colourReset();
+                printf("Overriding to: %s\n", newName);
+
+                strcpy(alias[i - 1], newName);
+                return aIndex;
+
+            }
 
         }
-
     }
-
     strcpy(alias[aIndex], newName);
     strcpy(alias[aIndex+1], command);
 
@@ -942,7 +957,7 @@ void dispAlias(char **alias, int aIndex) {
     while (c < MAX_ALIAS) {
         /* If there is an alias, then display it */
         if (strtok(alias[c], "\n") != NULL) {
-            printf(" %i\t%s\t%s\n", c/2, strtok(alias[c], "\n"), strtok(alias[c+1], "\n"));
+            printf(" %i\t%s\t%s\n", (c/2)+1, strtok(alias[c], "\n"), strtok(alias[c+1], "\n"));
         }
 
         c += 2;
