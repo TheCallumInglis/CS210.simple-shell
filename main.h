@@ -3,7 +3,7 @@
 /* TEMPORARILY GLOBAL */
 char* originalPATH; // PATH variable before the Simple Shell starts up
 char* originalHOME; // Home directory before the Simple Shell starts up
-
+int numCommands = 0; // Number of commands executed since Simple Shell start up
 
 /* Display prompt to the user */
 void prompt();
@@ -20,8 +20,11 @@ void processCommand(int n, char *tokens[], char **history, int *hIndex, char **a
 /* Handles startup processes for the shell */
 void startShell(char** history, int* hIndex, char** alias, int* aIndex);
 
-/* Add new directory to the environmental variable PATH*/
+/* Set a new PATH variable */
 void setPath(char *newPath);
+
+/* Append new directory to the environmental variable PATH*/
+void addPath(char *newPath);
 
 /* Return the current PATH */
 char *getPath();
@@ -58,6 +61,9 @@ char *getHome();
 
 /* Display the users' home directory */
 void displayHome();
+
+/* Display the users Current Working Directory */
+void displayCWD();
 
 /* adds the users input alias into the alias array*/
 int addAlias(char **alias, int aIndex, char *newName, char *command);
