@@ -26,6 +26,6 @@ Compile and run with the [GCC](https://gcc.gnu.org/) compiler: `gcc main.c main.
 | `gethome` | Print the home directory |
 | `sethome` | Set the home directory |
 | `alias` | Display list of current alias' |
-| `alias <alias> <command>` | Add a new alias \<alias\> for the \<command\> |
-| `unalias` <command> | Remove an alias for the \<command\> |
+| `alias <name> <command>` | Add a new alias \<alias\> for the \<command\> |
+| `unalias <command>` | Remove an alias for the \<command\> |
 | Note:|You can also enter any system command and this will be executed as an external process

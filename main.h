@@ -41,6 +41,9 @@ char *printCwd();
 /* Close the Simple Shell, restore path and save command history */
 void closeShell(char **history, int hIndex);
 
+/* Increment index of next command in history */
+int incrementHIndex(int hIndex);
+
 /* Initialise the history array */
 int initialiseHistory(char **history);
 
@@ -66,12 +69,16 @@ void displayHome();
 void displayCWD();
 
 /* adds the users input alias into the alias array*/
-int addAlias(char **alias, int aIndex, char *newName, char *command, char *tokens[], int tIndex, char *arg);
+int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[], int tIndex);
 
+/* Initialise the alias array */
 int initialiseAlias(char** alias);
 
+/* Display all alias' entered by the user */
 void dispAlias(char **alias, int aIndex);
 
+/* Remove an alias */
 int unAlias(char **alias, int aIndex, char *command);
 
+/* Check if a command is an alias */
 int isAlias(char *command, char **alias, int aIndex);
