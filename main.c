@@ -891,7 +891,7 @@ int initialiseHistory(char **history) {
              red(); printf("[Error] "); colourReset();
              printf("That history invocation was invalid: %s", command);
              if (minCommand > numCommands) { printf("\tYou must build up a history before you can recall previous commands.\n"); }
-             else { printf("\tPlease enter a number between %i and %d\n", minCommand, numCommands); }
+             else { printf("\tPlease enter a number between 1 and 20\n"); }
              return -2;
          }
 
