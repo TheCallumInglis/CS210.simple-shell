@@ -20,6 +20,8 @@
     Stage 4 - Allow users to change directory
     Stage 5 - Store last 20 commands in history and allow users to re-run the commands
     Stage 6 - Persistent history - stores last 20 commands to a file on closing, reads the file and populates the history data structure on start up
+
+    This is the branch that should be used for stage 6!
 */
 
 #include <stdio.h>
