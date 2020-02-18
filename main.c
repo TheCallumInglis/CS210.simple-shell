@@ -153,17 +153,14 @@ int main(int argc, char const *argv[]) {
             }
 
 
-//            for(int i = 1; i < 20;){
-//                if(alias[i] == command[1]) {
-//                    printf("%s\n", strtok(alias[i+1], "\n"));
-//                }
-//                i = i + 2;
-//            }
 
 
+            int Acount = isAlias(command, alias, Acount);
+            int Acheck = isAlias(command, alias, Acount);
 
-
-
+            if(Acheck >= 1){
+                strcpy(command, alias[Acount]);
+            }
 
 
 
@@ -319,17 +316,17 @@ void clearBuffer(char command[]) {
     } else if (strcmp(tokens[0], "history") == 0) {
         dispHistory(*hIndex, history);
 
+    } else if (strcmp(tokens[0], "alias") == 0 && tokens[1] == NULL) {
+        dispAlias(alias, *aIndex);
+
     } else if (strcmp(tokens[0], "alias") == 0) {
         *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2]);
 
     } else if (strcmp(tokens[0], "unalias") == 0){
         *aIndex = unAlias(alias, *aIndex, tokens[1]);
 
-    } else if (strcmp(tokens[0], "displayalias") == 0) {
-        dispAlias(alias, *aIndex);
 
-//    } else if (strcmp(tokens[0], "printA") == 0) {
-//            printf("%s %s\n", alias[0], alias[1]);
+
 
 
     /* Clear all commands from history */
@@ -977,3 +974,10 @@ void dispAlias(char **alias, int aIndex) {
  }
 
 
+ int isAlias(char *command, char **alias, int Acount){
+     for(int i = 0; i < 20; i++){
+         if(strcmp(alias[i], command) == 0){
+             return 1, Acount = i + 1;
+         }
+     }
+ }
