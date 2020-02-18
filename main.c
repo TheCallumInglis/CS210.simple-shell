@@ -154,31 +154,24 @@ int main(int argc, char const *argv[]) {
 
 
             // @TODO Pass in a copy of the command, such that it is not modified! see comments in function def to learn what the return values mean
-//            int Acount = isAlias(command, alias, aIndex);
-//            printf("Is Alias Result: %i\n", Acount);
-//            int Acheck = isAlias(command, alias, Acount);
-//
-//
-//
-//            if(Acheck >= 1){
-//                strcpy(command, alias[Acount]);
-//            }
+            int aCount = isAlias(command, alias, aIndex);
+            char *override = NULL;
 
+            if (aCount >= 0) { // >= 0 means it's an aliased command
+                // Replace the first token of command with alias[aCount]
+                override = malloc(sizeof(alias[aCount]));
+                strcpy(override, alias[aCount]);
+            }
 
 
             /* Parse user input - Split up into tokens
              * Returns the number of tokens entered by the user
              */
-            tIndex = parseInput(command, tIndex, tokens);
+            tIndex = parseInput(command, tIndex, tokens, override);
 
             /* Ensure at least one token entered, if not, prompt user for next command */
             if (tIndex == 0)
                 continue;
-
-
-
-
-
 
             /* Process each of the tokens entered by the user */
             processCommand(tIndex, tokens, history, &hIndex, alias, &aIndex);
@@ -242,11 +235,12 @@ void clearBuffer(char command[]) {
  * @param command[]: the users original input from fgets
  * @param tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
  * @param *tokens[]: Pointer to array of tokens (commands) entered by the user, to be filled by this function
+ * @param override: What tokens[0] should be changed to
  *
  * @return the number of tokens entered by the user
  *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
- int parseInput(char command[], int tIndex, char *tokens[]) {
+ int parseInput(char command[], int tIndex, char *tokens[], char *override) {
 
      tIndex = 0; /* Initialise token index */
      tokens[tIndex] = strtok(command, DELIMITERS); /* Take the first token from input */
@@ -260,6 +254,12 @@ void clearBuffer(char command[]) {
              colourReset();
              printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
                     T_MAX);
+
+             if (override != NULL) {
+                 tokens[0] = malloc(sizeof(override));
+                 strcpy(tokens[0], override);
+             }
+
              return tIndex;
          }
 
@@ -267,6 +267,12 @@ void clearBuffer(char command[]) {
 
          tokens[tIndex] = strtok(NULL, DELIMITERS); /* Take next token from the input and add to tokens array */
      }
+
+     if (override != NULL) {
+         tokens[0] = malloc(sizeof(override));
+         strcpy(tokens[0], override);
+     }
+
      return tIndex;
  }
 
@@ -321,7 +327,7 @@ void clearBuffer(char command[]) {
         dispAlias(alias, *aIndex);
 
     // @TODO Handle incorrect number of alias' being passed in
-    } else if (strcmp(tokens[0], "addalias") == 0) {
+    } else if (strcmp(tokens[0], "alias") == 0) {
         *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2]);
 
     } else if (strcmp(tokens[0], "unalias") == 0){
@@ -922,6 +928,7 @@ int addAlias(char **alias, int aIndex, char *newName, char *command){
 
     strcpy(alias[aIndex], newName);
     strcpy(alias[aIndex+1], command);
+     blue(); printf("[Info] ");colourReset();printf("Added this to the list of alias'\n");
 
     return aIndex + 2;
 }
@@ -983,16 +990,14 @@ void dispAlias(char **alias, int aIndex) {
  * @return Index of alias, -1 if alias does not exist
  */
  int isAlias(char *command, char **alias, int aIndex){
-     printf("Checking if this command has an alias\n");
+     char *tempCommand = malloc(sizeof(command));
+     strcpy(tempCommand, command);
 
-     char *command1 = strtok(command, DELIMITERS);
-     printf(" Does %s have an alias?\n", command1);
+     char *command1 = strtok(tempCommand, DELIMITERS);
 
      // Check the array of alias'
      for (int i = 0; i < aIndex; i+=2) {
-         printf("Comparing %s and %s\n", alias[i], command1);
          if(strcmp(alias[i], command1) == 0){ // We have a match!
-             printf("MATCHED! Run: %s\n", alias[i+1]);
              return i+1; // Return the index where the aliased command is found
          }
      }
