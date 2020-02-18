@@ -15,7 +15,7 @@ void clearBuffer(char command[]);
 int parseInput(char command[], int tIndex, char *tokens[], char *override);
 
 /* Handle each of the tokens (Commands) entered by the user */
-void processCommand(int n, char *tokens[], char **history, int *hIndex, char **alias, int *aIndex);
+void processCommand(int n, char *tokens[], char **history, int *hIndex, char **alias, int *aIndex, int tIndex);
 
 /* Handles startup processes for the shell */
 void startShell(char** history, int* hIndex, char** alias, int* aIndex);
@@ -66,7 +66,7 @@ void displayHome();
 void displayCWD();
 
 /* adds the users input alias into the alias array*/
-int addAlias(char **alias, int aIndex, char *newName, char *command);
+int addAlias(char **alias, int aIndex, char *newName, char *command, char *tokens[], int tIndex, char *arg);
 
 int initialiseAlias(char** alias);
 

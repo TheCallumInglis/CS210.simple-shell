@@ -174,7 +174,7 @@ int main(int argc, char const *argv[]) {
                 continue;
 
             /* Process each of the tokens entered by the user */
-            processCommand(tIndex, tokens, history, &hIndex, alias, &aIndex);
+            processCommand(tIndex, tokens, history, &hIndex, alias, &aIndex, tIndex);
 
         /* EOF, End program. Also handles Ctrl+D */
         } else {
@@ -294,7 +294,7 @@ void clearBuffer(char command[]) {
  * @param
  * @param
  */
- void processCommand(int n, char *tokens[], char **history, int *hIndex, char **alias, int *aIndex) {
+ void processCommand(int n, char *tokens[], char **history, int *hIndex, char **alias, int *aIndex, int tIndex) {
 
      /* Exit Program */
     if (strcmp(tokens[0], "exit") == 0) {
@@ -328,7 +328,7 @@ void clearBuffer(char command[]) {
 
     // @TODO Handle incorrect number of alias' being passed in
     } else if (strcmp(tokens[0], "alias") == 0) {
-        *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2]);
+        *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2], tokens, tIndex, tokens[3]);
 
     } else if (strcmp(tokens[0], "unalias") == 0){
         *aIndex = unAlias(alias, *aIndex, tokens[1]);
@@ -912,7 +912,7 @@ int initialiseAlias(char** alias) {
 // Alias array:
 //      Even index = Alias
 //      Odd index = Command
-int addAlias(char **alias, int aIndex, char *newName, char *command){
+int addAlias(char **alias, int aIndex, char *newName, char *command, char *tokens[], int tIndex, char *arg){
     for(int i = 1; i < 20; i+=2){
         if(strcmp(alias[i], command) == 0){
             blue();printf("[Info] "); colourReset();
@@ -925,6 +925,21 @@ int addAlias(char **alias, int aIndex, char *newName, char *command){
 
         }
     }
+
+    int i = 3;
+    char copy[MAX_COMMAND_LENGTH];
+    strcpy(copy, command);
+    command = malloc(MAX_COMMAND_LENGTH);
+    strcpy(command, copy);
+
+    while(tokens[i] != NULL) {
+        strcat(command, " ");
+        strcat(command, tokens[i]);
+        i++;
+
+    }
+    printf(">>%s<<", command);
+
 
     strcpy(alias[aIndex], newName);
     strcpy(alias[aIndex+1], command);
