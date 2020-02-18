@@ -153,17 +153,16 @@ int main(int argc, char const *argv[]) {
             }
 
 
-
-
-            int Acount = isAlias(command, alias, Acount);
-            int Acheck = isAlias(command, alias, Acount);
-
-
-
-            if(Acheck >= 1){
-                strcpy(command, alias[Acount]);
-            }
-
+            // @TODO Pass in a copy of the command, such that it is not modified! see comments in function def to learn what the return values mean
+//            int Acount = isAlias(command, alias, aIndex);
+//            printf("Is Alias Result: %i\n", Acount);
+//            int Acheck = isAlias(command, alias, Acount);
+//
+//
+//
+//            if(Acheck >= 1){
+//                strcpy(command, alias[Acount]);
+//            }
 
 
 
@@ -321,15 +320,12 @@ void clearBuffer(char command[]) {
     } else if (strcmp(tokens[0], "alias") == 0 && tokens[1] == NULL) {
         dispAlias(alias, *aIndex);
 
-    } else if (strcmp(tokens[0], "alias") == 0) {
+    // @TODO Handle incorrect number of alias' being passed in
+    } else if (strcmp(tokens[0], "addalias") == 0) {
         *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2]);
 
     } else if (strcmp(tokens[0], "unalias") == 0){
         *aIndex = unAlias(alias, *aIndex, tokens[1]);
-
-
-
-
 
     /* Clear all commands from history */
     } else if (strcmp(tokens[0], "clearhistory") == 0) {
@@ -907,9 +903,10 @@ int initialiseAlias(char** alias) {
     return aIndex;
 }
 
+// Alias array:
+//      Even index = Alias
+//      Odd index = Command
 int addAlias(char **alias, int aIndex, char *newName, char *command){
-
-
     for(int i = 1; i < 20; i+=2){
         if(strcmp(alias[i], command) == 0){
             blue();printf("[Info] "); colourReset();
@@ -921,7 +918,6 @@ int addAlias(char **alias, int aIndex, char *newName, char *command){
             return aIndex;
 
         }
-
     }
 
     strcpy(alias[aIndex], newName);
@@ -931,25 +927,29 @@ int addAlias(char **alias, int aIndex, char *newName, char *command){
 }
 
 void dispAlias(char **alias, int aIndex) {
-    blue();
-    printf(" = Alias Begin =\n");
-    colourReset();
+    if (aIndex > 0) {
+        blue();
+        printf(" = Alias Begin =\n");
+        colourReset();
 
-    int start = aIndex;
-    int c = 0; // Number of alias' displayed
-    printf(" i\tAlias\tCommand\n");
-    while (c < MAX_ALIAS) {
-        /* If there is an alias, then display it */
-        if (strtok(alias[c], "\n") != NULL) {
-            printf(" %i\t%s\t%s\n", c/2, strtok(alias[c], "\n"), strtok(alias[c+1], "\n"));
+        int start = aIndex;
+        int c = 0; // Number of alias' displayed
+        printf(" Alias\tCommand\n");
+        while (c < MAX_ALIAS) {
+            /* If there is an alias, then display it */
+            if (strtok(alias[c], "\n") != NULL) {
+                printf(" %s\t%s\n", strtok(alias[c], "\n"), strtok(alias[c + 1], "\n"));
+            }
+
+            c += 2;
         }
 
-        c += 2;
+        blue();
+        printf(" = Alias End =\n");
+        colourReset();
+    } else {
+        blue(); printf("[Info] ");colourReset();printf("There are no aliased commands\n");
     }
-
-    blue();
-    printf(" = Alias End =\n");
-    colourReset();
 }
 
 
@@ -975,20 +975,28 @@ void dispAlias(char **alias, int aIndex) {
     return aIndex;
  }
 
+/**
+ * Check if the command entered has an alias, if so, return the index of that alias
+ * @param command
+ * @param alias
+ * @param aIndex
+ * @return Index of alias, -1 if alias does not exist
+ */
+ int isAlias(char *command, char **alias, int aIndex){
+     printf("Checking if this command has an alias\n");
 
- int isAlias(char *command, char **alias, int Acount){
-    char *aToken[0];
-    aToken[0] = strtok(command, DELIMITERS);
+     char *command1 = strtok(command, DELIMITERS);
+     printf(" Does %s have an alias?\n", command1);
 
-
-     for(int i = 0; i < 20; i++){
-         if(strcmp(alias[i], aToken[0]) == 0){
-             return 1, Acount = i + 1;
-
-         } else {
-             printf("%s\n", aToken[0]);
-             return 0;
+     // Check the array of alias'
+     for (int i = 0; i < aIndex; i+=2) {
+         printf("Comparing %s and %s\n", alias[i], command1);
+         if(strcmp(alias[i], command1) == 0){ // We have a match!
+             printf("MATCHED! Run: %s\n", alias[i+1]);
+             return i+1; // Return the index where the aliased command is found
          }
-
      }
+
+     return -1; // Failed to find the aliased command, return -1
  }
+
