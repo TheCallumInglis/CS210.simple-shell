@@ -235,12 +235,44 @@ void clearBuffer(char command[]) {
  * @param command[]: the users original input from fgets
  * @param tIndex: Number of tokens (commands) entered and index of where next token should be stored in tokens[]
  * @param *tokens[]: Pointer to array of tokens (commands) entered by the user, to be filled by this function
- * @param override: What tokens[0] should be changed to
+ * @param alias: What tokens[0] should be changed to
  *
  * @return the number of tokens entered by the user
  *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
- int parseInput(char command[], int tIndex, char *tokens[], char *override) {
+ int parseInput(char command[], int tIndex, char *tokens[], char *alias) {
+
+    // Handle any alias, this will be passed in through alias and we should replace the first token of command with this
+    // NOTE: alias may itself need to be tokenised, so we will add alias onto the beginning of command, remove the
+    // first thing from command and then tokenise the new command
+    if (alias != NULL) { // We have an alias
+
+        char *tokensAlias[MAX_COMMAND_LENGTH]; // Array to hold the tokenised alias command
+
+        // Begin to tokenise the alias
+        tokensAlias[0] = strtok(NULL, DELIMITERS);
+
+        int tAliasIndex = 0;
+        while (tokensAlias[tAliasIndex] != NULL) {
+            tAliasIndex++;
+            tokensAlias[tAliasIndex] = strtok(NULL, DELIMITERS);
+        }
+
+        // We now add the alias onto the beginning of the normal command
+        char *fullCommand = malloc(sizeof(MAX_COMMAND_LENGTH));
+
+        strcpy(fullCommand, alias);
+        for (int j = 0; j < tAliasIndex; ++j) {
+            strcat(fullCommand, " ");
+            strcat(fullCommand, tokensAlias[j]);
+        }
+
+        command = malloc(sizeof(fullCommand));
+        strcpy(command, fullCommand);
+
+        printf("[Info] Executing: %s\n ", command);
+    }
+
 
      tIndex = 0; /* Initialise token index */
      tokens[tIndex] = strtok(command, DELIMITERS); /* Take the first token from input */
@@ -255,22 +287,12 @@ void clearBuffer(char command[]) {
              printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n",
                     T_MAX);
 
-             if (override != NULL) {
-                 tokens[0] = malloc(sizeof(override));
-                 strcpy(tokens[0], override);
-             }
-
              return tIndex;
          }
 
          tIndex++; /* Increment number of tokens */
 
          tokens[tIndex] = strtok(NULL, DELIMITERS); /* Take next token from the input and add to tokens array */
-     }
-
-     if (override != NULL) {
-         tokens[0] = malloc(sizeof(override));
-         strcpy(tokens[0], override);
      }
 
      return tIndex;
@@ -938,12 +960,10 @@ int addAlias(char **alias, int aIndex, char *newName, char *command, char *token
         i++;
 
     }
-    printf(">>%s<<", command);
-
 
     strcpy(alias[aIndex], newName);
     strcpy(alias[aIndex+1], command);
-     blue(); printf("[Info] ");colourReset();printf("Added this to the list of alias'\n");
+    blue(); printf("[Info] ");colourReset();printf("Added %s under the alias %s\n", command, newName);
 
     return aIndex + 2;
 }
@@ -976,7 +996,14 @@ void dispAlias(char **alias, int aIndex) {
 
 
 
-
+/**
+ * Remove an aliased command
+ * @TODO Error handling if command not found
+ * @param alias
+ * @param aIndex
+ * @param command
+ * @return
+ */
  int unAlias(char **alias, int aIndex, char *command) {
 
     for(int i = 0; i < 20;) {
