@@ -74,3 +74,4 @@ void dispAlias(char **alias, int aIndex);
 
 int unAlias(char **alias, int aIndex, char *command);
 
+int isAlias(char *command, char **alias, int Acount);
