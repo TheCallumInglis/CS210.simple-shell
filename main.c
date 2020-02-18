@@ -158,6 +158,8 @@ int main(int argc, char const *argv[]) {
             int Acount = isAlias(command, alias, Acount);
             int Acheck = isAlias(command, alias, Acount);
 
+
+
             if(Acheck >= 1){
                 strcpy(command, alias[Acount]);
             }
@@ -975,9 +977,18 @@ void dispAlias(char **alias, int aIndex) {
 
 
  int isAlias(char *command, char **alias, int Acount){
+    char *aToken[0];
+    aToken[0] = strtok(command, DELIMITERS);
+
+
      for(int i = 0; i < 20; i++){
-         if(strcmp(alias[i], command) == 0){
+         if(strcmp(alias[i], aToken[0]) == 0){
              return 1, Acount = i + 1;
+
+         } else {
+             printf("%s\n", aToken[0]);
+             return 0;
          }
+
      }
  }
