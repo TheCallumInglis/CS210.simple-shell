@@ -159,23 +159,60 @@ int main(int argc, char const *argv[]) {
             int aCount = isAlias(command, alias, aIndex);
             char *override = NULL;
 
-            // The command is an alias
-            if (aCount >= 0) { // >= 0 means it's an aliased command
-                override = malloc(sizeof(alias[aCount])); // Replace the first token of command with alias[aCount]
-                strcpy(override, alias[aCount]);
+            int foundAlias = 0;
+            int circularAlias = 0;
+
+            if (aCount >= 0){
+                foundAlias = 1;
             }
 
-            /* Parse user input - Split up into tokens, also taking into account the override for alias
-             * Returns the number of tokens entered by the user
+            char *originalAlias = alias[aCount]; // store original alias to compare to command to prevent circular aliases
+
+            /*
+             * Deal with aliases of aliases
              */
-            tIndex = parseInput(command, tIndex, tokens, override);
+            while (foundAlias == 1){ // >= 0 means it's an aliased command
+                foundAlias = 0;
+                char *aliasName = alias[aCount];
 
-            /* Ensure at least one token entered, if not, prompt user for next command */
-            if (tIndex == 0)
-                continue;
+                for (int i=0; i<(MAX_ALIAS/2); i++){ // loop through alias array to look for a match
+                    char *compareTo = alias[i*2];
+                    if (strcmp(aliasName, compareTo) == 0){
+                        if (strcmp(originalAlias, alias[i*2+1]) == 0){
+                            circularAlias = 1;
+                            red(); printf("[Error] "); colourReset();
+                            printf("Circular alias called. Try \"unalias <command>\" to resolve.\n", T_MAX);
+                        } else {
+                            aCount = (i * 2) + 1;
+                            aliasName = alias[aCount]; // update alias
+                            foundAlias = 1;
+                            break;
+                        }
+                    }
+                }
 
-            /* Process each of the tokens entered by the user */
-            processCommand(tIndex, tokens, history, &hIndex, alias, &aIndex, tIndex);
+            }
+
+            if (!circularAlias) { // only process command if a circular alias is not detected (either no alias or non-circular)
+                // swap out alias for command
+                if (aCount >= 0) { // >= 0 means it's an aliased command
+                    override = malloc(sizeof(alias[aCount])); // Replace the first token of command with alias[aCount]
+                    strcpy(override, alias[aCount]);
+                }
+
+
+                /* Parse user input - Split up into tokens, also taking into account the override for alias
+                 * Returns the number of tokens entered by the user
+                 */
+                tIndex = parseInput(command, tIndex, tokens, override);
+
+                /* Ensure at least one token entered, if not, prompt user for next command */
+                if (tIndex == 0)
+                    continue;
+
+                /* Process each of the tokens entered by the user */
+                processCommand(tIndex, tokens, history, &hIndex, alias, &aIndex, tIndex);
+            }
 
         /* EOF, End program. Also handles Ctrl+D */
         } else {
@@ -433,11 +470,11 @@ void clearBuffer(char command[]) {
             dispAlias(alias, *aIndex);
 
         // Add a new alias
-        } else if (n == 3) { // 2 args
+        } else if (n >= 3) { // 2 args
             *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2], tokens, tIndex);
 
         } else {
-            red(); printf("[Error] "); colourReset(); printf("\"alias\" accepts zero or two arguments. Try calling \"alias\" or \"alias <name> <command>\"\n"); return;
+            red(); printf("[Error] "); colourReset(); printf("\"alias\" accepts zero or two (or more) arguments. Try calling \"alias\" or \"alias <name> <command>\"\n"); return;
         }
 
         /* Remove an alias */
