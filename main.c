@@ -46,8 +46,7 @@ int main(int argc, char const *argv[]) {
     char command[MAX_COMMAND_LENGTH]; /* Input buffer to read command entered by the user */
     char *tokens[T_MAX+1]; /* Array of input tokens (Individual commands) */
     int tIndex; /* Number of tokens entered per command. Points to where next token should be placed in *tokens[] */
-
-
+    
     /* Initialise History */
     char **history = malloc(MAX_HISTORY * sizeof(char*)); // Array to store last 20 commands entered by user
     int hIndex; // Index of where the next command should be stored in history array
@@ -433,11 +432,11 @@ void clearBuffer(char command[]) {
             dispAlias(alias, *aIndex);
 
         // Add a new alias
-        } else if (n == 3) { // 2 args
+        } else if (n >= 3) { // 2 args
             *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2], tokens, tIndex);
 
         } else {
-            red(); printf("[Error] "); colourReset(); printf("\"alias\" accepts zero or two arguments. Try calling \"alias\" or \"alias <name> <command>\"\n"); return;
+            red(); printf("[Error] "); colourReset(); printf("\"alias\" accepts zero or two (or more) arguments. Try calling \"alias\" or \"alias <name> <command>\"\n"); return;
         }
 
         /* Remove an alias */
