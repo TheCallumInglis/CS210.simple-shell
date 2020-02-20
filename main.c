@@ -432,12 +432,12 @@ void clearBuffer(char command[]) {
         if (n == 1) { // 0 args
             dispAlias(alias, *aIndex);
 
-        // Add a new alias
-        } else if (n == 3) { // 2 args
+            // Add a new alias
+        } else if (n >= 3) { // 2 args
             *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2], tokens, tIndex);
 
         } else {
-            red(); printf("[Error] "); colourReset(); printf("\"alias\" accepts zero or two arguments. Try calling \"alias\" or \"alias <name> <command>\"\n"); return;
+            red(); printf("[Error] "); colourReset(); printf("\"alias\" accepts zero or two (or more) arguments. Try calling \"alias\" or \"alias <name> <command>\"\n"); return;
         }
 
         /* Remove an alias */
