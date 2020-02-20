@@ -93,7 +93,7 @@ int main(int argc, char const *argv[]) {
              */
             } else if (command[strlen(command)-1] != '\n') {
                 printf("\n");
-                closeShell(history, hIndex);
+                closeShell(history, hIndex, alias, aIndex);
             }
 
             /* Check if this is a history invocation
@@ -180,7 +180,7 @@ int main(int argc, char const *argv[]) {
         /* EOF, End program. Also handles Ctrl+D */
         } else {
             printf("\n");
-            closeShell(history, hIndex);
+            closeShell(history, hIndex, alias, aIndex);
         }
 
     }
@@ -371,7 +371,7 @@ void clearBuffer(char command[]) {
 
      /* Exit Program */
     if (strcmp(tokens[0], "exit") == 0) {
-        closeShell(history, *hIndex);
+        closeShell(history, *hIndex, alias, *aIndex);
 
     /* Set environmental PATH variable */
     } else if (strcmp(tokens[0], "setpath") == 0) {
@@ -770,7 +770,7 @@ void clearBuffer(char command[]) {
  * @param **history Array of history commands
  * @param hIndex Index of the next command in history
  */
-void closeShell(char **history, int hIndex){
+void closeShell(char **history, int hIndex, char **alias, int aIndex){
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
     cd(NULL); /* Navigate home */
@@ -790,10 +790,32 @@ void closeShell(char **history, int hIndex){
         c++; /* Increment number of commands saved */
     }
 
-    fclose(historyFP); /* Close file stream */
+     fclose(historyFP); /* Close file stream */
+
+     blue(); printf("[Info] "); colourReset();
+     printf("History saved to file\n");
+
+
+     /*Save aliases to file */
+     int count = 0; /*Count the number of alias items we have saved, such that we know once all have been displayed */
+     FILE *aliasFP = fopen(".al_list", "w"); /*Open a new file to write the aliases to, if the file already exists, its content is erased and it is treated as a new empty file*/
+
+     while (count < aIndex) { /* Stop when we have displayed the max number of items that could be in aliases */
+
+        if (alias[count] != NULL) { /* If there is a command (That's not null), then save it */
+            fprintf(aliasFP, "%s\t%s\n", alias[count], alias[count + 1]);
+        }
+
+       /* aIndex = aIndex + 2; /* Increment the index we are now looking at */
+        count = count + 2; /* Increment number of commands saved */
+    }
+
+
+    fclose(aliasFP); /* Close file stream */
+
 
     blue(); printf("[Info] "); colourReset();
-    printf("History saved to file\n");
+    printf("Aliases saved to file\n");
 
     blue(); printf("[Info] "); colourReset();
     printf("Exiting shell... Goodbye!\n"); /* Closing message */
@@ -1078,14 +1100,41 @@ void closeShell(char **history, int hIndex){
  */
 int initialiseAlias(char** alias) {
 
+    int aIndex = 0;
+
+    FILE *fp = fopen(".al_list", "r");
+
+    char buffer[MAX_COMMAND_LENGTH];
+
     // Initialise space for all alias'
     for (int i = 0; i < MAX_ALIAS; ++i) {
         alias[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
-        alias[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char)); // @TODO REMOVE ONCE NIALL IS DONE!
     }
 
-    int aIndex = 0;
-    return aIndex;
+     // Load in previous commands from file, if file is present
+    if (fp != NULL) {
+        while ((fgets(buffer, MAX_COMMAND_LENGTH, fp)) != NULL) {
+
+            if (aIndex < MAX_ALIAS) {
+                char *a = strtok(buffer, "\t");
+                char *c = strtok(NULL, "\n");
+
+                strcpy(alias[aIndex], a); // Copy this command into alias array
+                strcpy(alias[aIndex + 1], c); // Copy this command into alias array
+
+                aIndex += 2; // Increment file index, checking we haven't looped past MAX_ALIAS
+            } else {
+                yellow(); printf("[Warning] "); colourReset();
+                printf("Alias file corrupted. File too large. Loaded first %i aliases only\n", MAX_ALIAS/2);
+            }
+        }
+        fclose(fp);
+
+        blue(); printf("[Info] "); colourReset();
+        printf("Aliases loaded from file\n");
+    }
+
+    return aIndex; //Reset index for the new index
 }
 
 /**
