@@ -1081,7 +1081,6 @@ int initialiseAlias(char** alias) {
     // Initialise space for all alias'
     for (int i = 0; i < MAX_ALIAS; ++i) {
         alias[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
-        alias[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char)); // @TODO REMOVE ONCE NIALL IS DONE!
     }
 
     int aIndex = 0;
