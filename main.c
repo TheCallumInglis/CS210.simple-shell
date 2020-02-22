@@ -21,8 +21,6 @@
     Stage 5 - Store last 20 commands in history and allow users to re-run the commands
     Stage 6 - Persistent history - stores last 20 commands to a file on closing, reads the file and populates the history data structure on start up
     Stage 7 - Allow user to store up to 10 aliased commands
-
-    @TODO Occasional issue with malloc when throwing random stuff at the shell, no idea where it is coming from
 */
 
 #include <stdio.h>
@@ -273,7 +271,7 @@ void clearBuffer(char command[]) {
 
         // Display the command to be executed to the user
         blue();printf("[Info] ");colourReset();
-        printf("Executing: %s\n ", command);
+        printf("Executing: %s\n", command);
     }
 
 
@@ -1219,7 +1217,7 @@ void dispAlias(char **alias, int aIndex) {
  int isAlias(char *command, char **alias, int aIndex){
 
      // Work with a copy of the command so as not to affect it's value elsewhere
-     char *tempCommand = malloc(sizeof(command));
+     char tempCommand[MAX_COMMAND_LENGTH];
      strcpy(tempCommand, command);
 
      // Take the first token from the command
