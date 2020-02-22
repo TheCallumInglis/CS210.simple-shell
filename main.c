@@ -21,8 +21,8 @@
     Stage 5 - Store last 20 commands in history and allow users to re-run the commands
     Stage 6 - Persistent history - stores last 20 commands to a file on closing, reads the file and populates the history data structure on start up
     Stage 7 - Allow user to store up to 10 aliased commands
-
-    @TODO Occasional issue with malloc when throwing random stuff at the shell, no idea where it is coming from
+    Stage 8 - Persistant aliases
+    Stage 9 - Alias an alias
 */
 
 #include <stdio.h>
@@ -310,7 +310,7 @@ void clearBuffer(char command[]) {
 
         // Display the command to be executed to the user
         blue();printf("[Info] ");colourReset();
-        printf("Executing: %s\n ", command);
+        printf("Executing: %s\n", command);
     }
 
 
@@ -835,7 +835,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
      /*Save aliases to file */
      int count = 0; /*Count the number of alias items we have saved, such that we know once all have been displayed */
-     FILE *aliasFP = fopen(".al_list", "w"); /*Open a new file to write the aliases to, if the file already exists, its content is erased and it is treated as a new empty file*/
+     FILE *aliasFP = fopen(".alias", "w"); /*Open a new file to write the aliases to, if the file already exists, its content is erased and it is treated as a new empty file*/
 
      while (count < aIndex) { /* Stop when we have displayed the max number of items that could be in aliases */
 
@@ -1139,7 +1139,7 @@ int initialiseAlias(char** alias) {
 
     int aIndex = 0;
 
-    FILE *fp = fopen(".al_list", "r");
+    FILE *fp = fopen(".alias", "r");
 
     char buffer[MAX_COMMAND_LENGTH];
 
@@ -1206,6 +1206,11 @@ int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[]
          strcat(command, " ");
          strcat(command, tokens[i]);
          i++;
+     }
+
+     if (strcmp(name, command) == 0) {
+         red(); printf("[Error] "); colourReset(); printf("You can not alias a command as itself. Please try again.\n");
+         return aIndex;
      }
 
      // Check to see if this alias already exists
@@ -1306,7 +1311,7 @@ void dispAlias(char **alias, int aIndex) {
  int isAlias(char *command, char **alias, int aIndex){
 
      // Work with a copy of the command so as not to affect it's value elsewhere
-     char *tempCommand = malloc(sizeof(command));
+     char tempCommand[MAX_COMMAND_LENGTH];
      strcpy(tempCommand, command);
 
      // Take the first token from the command
