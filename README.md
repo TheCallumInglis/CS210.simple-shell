@@ -4,4 +4,14 @@
 
 Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler
 
-Stage 1 Complete: Prompt user, and read and parse user input, exit shell and initialise the working directory (10 Marks) 
+| Stage | Status | Mark | Branch Name |
+|-------|--------|------|-------------|
+| 1 | Complete | 10/10 | Stage1Final |
+| 2 | Complete | 10/10 | Stage2Final |
+| 3 | Complete | ?/10  | Stage3Final |
+| 4 | Complete | ?/10  | Stage4Final |
+| 5 | Complete | ?/15  | Stage5Final |
+| 6 | Complete | ?/10  | Stage6UseMe |
+| 7 | Complete | ?/15  | Stage7test |
+| 8 | Complete | ?/10  | Stage8 |
+| 9 | Processing | ?/10 | Stage9 |
