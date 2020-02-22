@@ -181,7 +181,7 @@ int main(int argc, char const *argv[]) {
                         if (strcmp(originalAlias, alias[i*2+1]) == 0){
                             circularAlias = 1;
                             red(); printf("[Error] "); colourReset();
-                            printf("Circular alias called. Try \"unalias <command>\" to resolve.\n", T_MAX);
+                            printf("Circular alias called. Try \"unalias <command>\" to resolve.\n");
                         } else {
                             aCount = (i * 2) + 1;
                             aliasName = alias[aCount]; // update alias
@@ -540,7 +540,7 @@ void clearBuffer(char command[]) {
      originalPATH = getPath();
      originalHOME = getHome();
 
-     system("clear"); // Clear terminal
+//     system("clear"); // Clear terminal
 
      cd(NULL); /* Navigate to users' home directory, NULL specifies home dir */
 
