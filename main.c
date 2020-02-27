@@ -96,62 +96,6 @@ int main(int argc, char const *argv[]) {
                 closeShell(history, hIndex, alias, aIndex);
             }
 
-            /* Check if this is a history invocation
-             * If the input begins with !<no>, !! or !-<no> then the user is trying to execute a command from their
-             * history
-             * isHistory returns
-             *      >= 0 when this is a valid history invocation
-             *          This is the index of the command to be re-executed
-             *      -2 on error
-             *          The user has started their input with "!" but hasn't followed the correct input thereafter
-             *          isHistory will have displayed an error message to the user about what went wrong
-             *      -1 if not a history invocation
-             *          In which case we will deal with the command the user entered instead
-             *
-             * rerunIndex: Index of the command to be rerun, or -2 on error, or -1 if not history invocation
-             */
-            int rerunIndex = isHistory(command, hIndex);
-
-            /* User is calling a command from history, and it is valid.
-             * Copy command from history[rerunIndex] into command, and then carry on as normal.
-             * Instead of processing what the user entered (i.e. !!, !<no>, !-<no>), run the history call instead.
-             */
-            if (rerunIndex >= 0) {
-                strcpy(command, history[rerunIndex]); /* Copy command from history array */
-
-                /* Check there is something in this index of history */
-                if (strtok(history[rerunIndex], "\n") != NULL) {
-                    printf("%s\n", strtok(history[rerunIndex], "\n")); /* Display command that the user is running */
-
-                /* History[rerunIndex] is empty, display error then prompt user for next input */
-                } else {
-                    red(); printf("[Error] "); colourReset();
-                    printf("Invalid history call. Please use \"history\" to view commands currently saved in shell history\n");
-                    continue;
-                }
-
-            /* Invalid format, an error will have been displayed by isHistory function already.
-             * Prompt user for next input
-             */
-            } else if (rerunIndex == -2) {
-                continue;
-
-            /* Not a history invocation
-             * Check that command isn't empty - NOTE: A more through check is carried out in parseInput()
-             * Add this command to the history.
-             * Increment hIndex to where the next command should be stored in history[] array
-             */
-            } else {
-                /* Command empty, prompt user for next command */
-                if (strtok(command, "\n") == NULL)
-                    continue;
-
-                /* Copy command into history */
-                strcpy(history[hIndex], command);
-                hIndex = incrementHIndex(hIndex); /* Increment index for the next command */
-                numCommands++; // Increment number of commands run since startup
-            }
-
 
             /* Check if the command is an alias. isAlias returns the index of the alias, or -1 if no alias found
              * Override stores the command from alias. If the command is not an alias, it remains null
@@ -178,11 +122,11 @@ int main(int argc, char const *argv[]) {
                 for (int i=0; i<(MAX_ALIAS/2); i++){ // loop through alias array to look for a match
                     char *compareTo = alias[i*2];
                     if (strcmp(aliasName, compareTo) == 0){
-                        if (strcmp(originalAlias, alias[i*2+1]) == 0){
+                        if (strcmp(originalAlias, alias[i*2+1]) == 0){ // if circular alias detected
                             circularAlias = 1;
                             red(); printf("[Error] "); colourReset();
                             printf("Circular alias called. Try \"unalias <command>\" to resolve.\n", T_MAX);
-                        } else {
+                        } else { // valid alias
                             aCount = (i * 2) + 1;
                             aliasName = alias[aCount]; // update alias
                             foundAlias = 1;
@@ -200,6 +144,62 @@ int main(int argc, char const *argv[]) {
                     strcpy(override, alias[aCount]);
                 }
 
+                /* Check if this is a history invocation
+                * If the input begins with !<no>, !! or !-<no> then the user is trying to execute a command from their
+                * history
+                * isHistory returns
+                *      >= 0 when this is a valid history invocation
+                *          This is the index of the command to be re-executed
+                *      -2 on error
+                *          The user has started their input with "!" but hasn't followed the correct input thereafter
+                *          isHistory will have displayed an error message to the user about what went wrong
+                *      -1 if not a history invocation
+                *          In which case we will deal with the command the user entered instead
+                *
+                * rerunIndex: Index of the command to be rerun, or -2 on error, or -1 if not history invocation
+                */
+                int rerunIndex = isHistory(command, hIndex);
+
+                /* User is calling a command from history, and it is valid.
+                 * Copy command from history[rerunIndex] into command, and then carry on as normal.
+                 * Instead of processing what the user entered (i.e. !!, !<no>, !-<no>), run the history call instead.
+                 */
+                if (rerunIndex >= 0) {
+                    strcpy(command, history[rerunIndex]); /* Copy command from history array */
+
+                    /* Check there is something in this index of history */
+                    if (strtok(history[rerunIndex], "\n") != NULL) {
+                        printf("%s\n", strtok(history[rerunIndex], "\n")); /* Display command that the user is running */
+
+                        /* History[rerunIndex] is empty, display error then prompt user for next input */
+                    } else {
+                        red(); printf("[Error] "); colourReset();
+                        printf("Invalid history call. Please use \"history\" to view commands currently saved in shell history\n");
+                        continue;
+                    }
+
+                    /* Invalid format, an error will have been displayed by isHistory function already.
+                     * Prompt user for next input
+                     */
+                } else if (rerunIndex == -2) {
+                    continue;
+
+                    /* Not a history invocation
+                     * Check that command isn't empty - NOTE: A more through check is carried out in parseInput()
+                     * Add this command to the history.
+                     * Increment hIndex to where the next command should be stored in history[] array
+                     */
+                } else {
+                    /* Command empty, prompt user for next command */
+                    if (strtok(command, "\n") == NULL)
+                        continue;
+
+                    /* Copy command into history */
+                    strcpy(history[hIndex], command);
+                    hIndex = incrementHIndex(hIndex); /* Increment index for the next command */
+                    numCommands++; // Increment number of commands run since startup
+                }
+
 
                 /* Parse user input - Split up into tokens, also taking into account the override for alias
                  * Returns the number of tokens entered by the user
@@ -211,6 +211,7 @@ int main(int argc, char const *argv[]) {
                     continue;
 
                 /* Process each of the tokens entered by the user */
+
                 processCommand(tIndex, tokens, history, &hIndex, alias, &aIndex, tIndex);
             }
 
@@ -471,7 +472,7 @@ void clearBuffer(char command[]) {
 
         // Add a new alias
         } else if (n >= 3) { // 2 args
-            *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2], tokens, tIndex);
+            *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2], tokens, tIndex, history, hIndex);
 
         } else {
             red(); printf("[Error] "); colourReset(); printf("\"alias\" accepts zero or two (or more) arguments. Try calling \"alias\" or \"alias <name> <command>\"\n"); return;
@@ -972,14 +973,14 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
      }
 
      /* Check we have a valid index */
-     if (index > 0 && index <= 20) {
+     if (index > 0 && index <= 20 && arrows > 0) {
 
          /* Ensure we are not returning an index < 1 (We are starting the indexing of history from 1) */
          if (hIndex - index < 1) { return hIndex - index + MAX_HISTORY - 1; }
          else { return hIndex - index; }
 
          /* Not a valid command, return such, then prompt for next command */
-     } else if (index < 0 || index > 20 || arrows > 0) { return -2; }
+     } else if ((index < 0 || index > 20) && arrows > 0) { return -2; }
 
 
      /* Not a history invocation */
@@ -1003,31 +1004,30 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
              /* Re-run the last command */
          } else {
              index = numCommands;
-             while (index > 20) { index -= 20; } // Adjust input to be in range of array
+             while (index > 20) { index -= 20; } // Adxjust input to be in range of array
              return index;
          }
 
 
          /* !-<no> - Re-run command <no> characters ago */
-     } else if (command[1] == '-' && strlen(command) > 3) {
-         char *c = &command[2]; /* Take off the first 2 characters of command (!-) */
-         int minus = 0; /* Number of steps back to take */
+     } else if (command[1] == '-') {
 
-         /* Go through rest of !- command and store all of the numbers */
-         while (*c) {
-             if (isdigit(*c)) {
-                 minus = minus * 10; /* Move all digits left 1 place, i.e. make 1 into 10 */
-                 minus += strtol(c, &c, 10); /* Add on the most recent number found */
+         char *c = malloc(sizeof(command[2]));
 
-             } else {
+         strcpy(c, command);
+
+         c += 2;
+
+         for (int i=0;i<strlen(c); i++) {
+             if (!isdigit(c[i])) {
                  red(); printf("[Error] "); colourReset();
                  printf("Command was not found: %s"
                         "\tIt looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
                  return -2;
              }
-
-             c++; /* Move onto next character */
          }
+
+         int minus = strtol(c, &c, 10);
 
          /* Out of range */
          if (minus == 0 || minus > 20 || minus > numCommands) {
@@ -1042,8 +1042,11 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
          if (hIndex - minus < 1) { return hIndex - minus + MAX_HISTORY - 1; }
          else { return hIndex - minus; }
 
+
+
+
          /* !<no> - Re-run the command at index <no> */
-     } else if (strlen(command) > 2){
+     } else if (strlen(command) > 2 && command[1] != '-'){
          char *c = &command[1]; // Take off the first 2 character of command (!)
          index = 0; /* Index of command to be run */
 
@@ -1187,8 +1190,10 @@ int initialiseAlias(char** alias) {
  * @param command The command to be aliased
  * @param tokens The list of tokens entered by the user, we will store the command along with it's arguments
  * @param tIndex The index to the next token in tokens array
+ * @param history History array to check is alias is a history invocation
+ * @param hIndex index of history array
  */
-int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[], int tIndex){
+int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[], int tIndex, char **history, int *hIndex){
     if (aIndex >= MAX_ALIAS) {
         red(); printf("[Error] "); colourReset(); printf("You have reached the maximum number of tokens that can be stored.\n"
                                                           "\tPlease run \"unalias <command>\" to free up space.\n");
@@ -1199,6 +1204,19 @@ int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[]
      char copy[MAX_COMMAND_LENGTH];
      strcpy(copy, command);
      command = malloc(MAX_COMMAND_LENGTH);
+
+     if (*copy == '!') {
+         int histIndex = isHistory(copy, *hIndex);
+         if (histIndex >= 0) {
+             histIndex -= 1;
+             strcpy(copy, history[histIndex]);
+        } else if (histIndex == -2) {
+             yellow();printf("[Warning] "); colourReset();
+             printf("\"%s\" is not a valid history invocation, adding anyway.\n", copy);
+
+         }
+     }
+
      strcpy(command, copy);
 
      int i = 3;

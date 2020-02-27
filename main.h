@@ -69,7 +69,7 @@ void displayHome();
 void displayCWD();
 
 /* adds the users input alias into the alias array*/
-int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[], int tIndex);
+int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[], int tIndex, char **history, int *hIndex);
 
 /* Initialise the alias array */
 int initialiseAlias(char** alias);
