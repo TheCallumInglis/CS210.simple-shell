@@ -12,7 +12,7 @@ void prompt();
 void clearBuffer(char command[]);
 
 /* Parse user input, returning number of tokens generated */
-int parseInput(char command[], int tIndex, char *tokens[], char *override);
+int parseInput(char command[], int tIndex, char *tokens[], char *override, int aIndex, char **history, int hIndex);
 
 /* Handle each of the tokens (Commands) entered by the user */
 void processCommand(int n, char *tokens[], char **history, int *hIndex, char **alias, int *aIndex, int tIndex);

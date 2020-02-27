@@ -204,7 +204,7 @@ int main(int argc, char const *argv[]) {
                 /* Parse user input - Split up into tokens, also taking into account the override for alias
                  * Returns the number of tokens entered by the user
                  */
-                tIndex = parseInput(command, tIndex, tokens, override);
+                tIndex = parseInput(command, tIndex, tokens, override, aIndex, history, hIndex);
 
                 /* Ensure at least one token entered, if not, prompt user for next command */
                 if (tIndex == 0)
@@ -278,7 +278,7 @@ void clearBuffer(char command[]) {
  * @return the number of tokens entered by the user
  *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
- int parseInput(char command[], int tIndex, char *tokens[], char *alias) {
+ int parseInput(char command[], int tIndex, char *tokens[], char *alias, int aIndex, char **history, int hIndex) {
 
     // Handle any alias, this will be passed in through alias and we should replace the first token of command with this
     // NOTE: alias may itself need to be tokenised, so we will add alias onto the beginning of command, remove the
@@ -300,6 +300,7 @@ void clearBuffer(char command[]) {
         char *fullCommand = malloc(sizeof(MAX_COMMAND_LENGTH));
 
         strcpy(fullCommand, alias);
+
         for (int j = 0; j < tAliasIndex; ++j) {
             strcat(fullCommand, " ");
             strcat(fullCommand, tokensAlias[j]);
@@ -307,6 +308,20 @@ void clearBuffer(char command[]) {
 
         command = malloc(sizeof(fullCommand));
         strcpy(command, fullCommand);
+
+        int i = isHistory(command, hIndex);
+
+        if (i-1 == NULL){
+//            int aIndex = isAlias(command, alias, aIndex);
+//            if (aIndex != -1){
+//                command = history[aIndex];
+//            } else {
+                command = history[20];
+//            }
+
+        } else {
+            command = history[i-1];
+        }
 
         // Display the command to be executed to the user
         blue();printf("[Info] ");colourReset();
@@ -1009,7 +1024,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
 
          /* !-<no> - Re-run command <no> characters ago */
-     } else if (command[1] == '-' && strlen(command) > 3) {
+     } else if (command[1] == '-') {
          char *c = &command[2]; /* Take off the first 2 characters of command (!-) */
          int minus = 0; /* Number of steps back to take */
 
@@ -1044,7 +1059,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
          /* !<no> - Re-run the command at index <no> */
      } else if (strlen(command) > 2){
-         char *c = &command[1]; // Take off the first 2 character of command (!)
+         char *c = command[1]; // Take off the first 2 character of command (!)
          index = 0; /* Index of command to be run */
 
          /* Go through rest of !- command and store all of the numbers */
