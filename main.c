@@ -21,8 +21,8 @@
     Stage 5 - Store last 20 commands in history and allow users to re-run the commands
     Stage 6 - Persistent history - stores last 20 commands to a file on closing, reads the file and populates the history data structure on start up
     Stage 7 - Allow user to store up to 10 aliased commands
-
-    @TODO Occasional issue with malloc when throwing random stuff at the shell, no idea where it is coming from
+    Stage 8 - Persistant aliases
+    Stage 9 - Alias an alias
 */
 
 #include <stdio.h>
@@ -201,6 +201,54 @@ int main(int argc, char const *argv[]) {
                 }
 
 
+            /* Check if the command is an alias. isAlias returns the index of the alias, or -1 if no alias found
+             * Override stores the command from alias. If the command is not an alias, it remains null
+             */
+            int aCount = isAlias(command, alias, aIndex);
+            char *override = NULL;
+
+            int foundAlias = 0;
+            int circularAlias = 0;
+
+            if (aCount >= 0){
+                foundAlias = 1;
+            }
+
+            char *originalAlias = alias[aCount]; // store original alias to compare to command to prevent circular aliases
+
+            /*
+             * Deal with aliases of aliases
+             */
+            while (foundAlias == 1){ // >= 0 means it's an aliased command
+                foundAlias = 0;
+                char *aliasName = alias[aCount];
+
+                for (int i=0; i<(MAX_ALIAS/2); i++){ // loop through alias array to look for a match
+                    char *compareTo = alias[i*2];
+                    if (strcmp(aliasName, compareTo) == 0){
+                        if (strcmp(originalAlias, alias[i*2+1]) == 0){
+                            circularAlias = 1;
+                            red(); printf("[Error] "); colourReset();
+                            printf("Circular alias called. Try \"unalias <command>\" to resolve.\n");
+                        } else {
+                            aCount = (i * 2) + 1;
+                            aliasName = alias[aCount]; // update alias
+                            foundAlias = 1;
+                            break;
+                        }
+                    }
+                }
+
+            }
+
+            if (!circularAlias) { // only process command if a circular alias is not detected (either no alias or non-circular)
+                // swap out alias for command
+                if (aCount >= 0) { // >= 0 means it's an aliased command
+                    override = malloc(sizeof(alias[aCount])); // Replace the first token of command with alias[aCount]
+                    strcpy(override, alias[aCount]);
+                }
+
+
                 /* Parse user input - Split up into tokens, also taking into account the override for alias
                  * Returns the number of tokens entered by the user
                  */
@@ -311,7 +359,7 @@ void clearBuffer(char command[]) {
 
         // Display the command to be executed to the user
         blue();printf("[Info] ");colourReset();
-        printf("Executing: %s\n ", command);
+        printf("Executing: %s\n", command);
     }
 
 
@@ -541,7 +589,7 @@ void clearBuffer(char command[]) {
      originalPATH = getPath();
      originalHOME = getHome();
 
-     system("clear"); // Clear terminal
+//     system("clear"); // Clear terminal
 
      cd(NULL); /* Navigate to users' home directory, NULL specifies home dir */
 
@@ -836,7 +884,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
      /*Save aliases to file */
      int count = 0; /*Count the number of alias items we have saved, such that we know once all have been displayed */
-     FILE *aliasFP = fopen(".al_list", "w"); /*Open a new file to write the aliases to, if the file already exists, its content is erased and it is treated as a new empty file*/
+     FILE *aliasFP = fopen(".alias", "w"); /*Open a new file to write the aliases to, if the file already exists, its content is erased and it is treated as a new empty file*/
 
      while (count < aIndex) { /* Stop when we have displayed the max number of items that could be in aliases */
 
@@ -1142,7 +1190,7 @@ int initialiseAlias(char** alias) {
 
     int aIndex = 0;
 
-    FILE *fp = fopen(".al_list", "r");
+    FILE *fp = fopen(".alias", "r");
 
     char buffer[MAX_COMMAND_LENGTH];
 
@@ -1224,6 +1272,11 @@ int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[]
          strcat(command, " ");
          strcat(command, tokens[i]);
          i++;
+     }
+
+     if (strcmp(name, command) == 0) {
+         red(); printf("[Error] "); colourReset(); printf("You can not alias a command as itself. Please try again.\n");
+         return aIndex;
      }
 
      // Check to see if this alias already exists
@@ -1324,7 +1377,7 @@ void dispAlias(char **alias, int aIndex) {
  int isAlias(char *command, char **alias, int aIndex){
 
      // Work with a copy of the command so as not to affect it's value elsewhere
-     char *tempCommand = malloc(sizeof(command));
+     char tempCommand[MAX_COMMAND_LENGTH];
      strcpy(tempCommand, command);
 
      // Take the first token from the command
