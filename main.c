@@ -44,16 +44,16 @@ int main(int argc, char const *argv[]) {
 
     /* Initialise variables for reading user input */
     char command[MAX_COMMAND_LENGTH]; /* Input buffer to read command entered by the user */
-    char *tokens[T_MAX+1]; /* Array of input tokens (Individual commands) */
+    char *tokens[T_MAX + 1]; /* Array of input tokens (Individual commands) */
     int tIndex; /* Number of tokens entered per command. Points to where next token should be placed in *tokens[] */
 
 
     /* Initialise History */
-    char **history = malloc(MAX_HISTORY * sizeof(char*)); // Array to store last 20 commands entered by user
+    char **history = malloc(MAX_HISTORY * sizeof(char *)); // Array to store last 20 commands entered by user
     int hIndex; // Index of where the next command should be stored in history array
 
     /* Initialise Alias */
-    char **alias = malloc(MAX_ALIAS * sizeof(char*));
+    char **alias = malloc(MAX_ALIAS * sizeof(char *));
     int aIndex; // Index of where the next alias should be stored in alias array
 
     /* Initialise Shell */
@@ -81,17 +81,20 @@ int main(int argc, char const *argv[]) {
              * Also handle the Ctrl+D mid-line. If Ctrl+D is pressed mid line (Twice), then the input buffer will not
              * contain the \n at the end, but the input will be of a valid length
              */
-            if (command[strlen(command)-1] != '\n' && strlen(command) > MAX_COMMAND_LENGTH - 2) {
-                red(); printf("[Error] "); colourReset();
-                printf("Input too long. The maximum command length is %i, please try again.\n\n", MAX_COMMAND_LENGTH - 2);
+            if (command[strlen(command) - 1] != '\n' && strlen(command) > MAX_COMMAND_LENGTH - 2) {
+                red();
+                printf("[Error] ");
+                colourReset();
+                printf("Input too long. The maximum command length is %i, please try again.\n\n",
+                       MAX_COMMAND_LENGTH - 2);
                 clearBuffer(command); /* Clear the input buffer before we ask for the next input */
                 continue; /* Can't execute this command, so ask user for next input */
 
-            /* "\n" is missing from the end of the input, but the line is of a valid length (Checked above)
-             * This means Ctrl+D has been pressed twice mid-line
-             * Exit the program
-             */
-            } else if (command[strlen(command)-1] != '\n') {
+                /* "\n" is missing from the end of the input, but the line is of a valid length (Checked above)
+                 * This means Ctrl+D has been pressed twice mid-line
+                 * Exit the program
+                 */
+            } else if (command[strlen(command) - 1] != '\n') {
                 printf("\n");
                 closeShell(history, hIndex, alias, aIndex);
             }
@@ -106,7 +109,7 @@ int main(int argc, char const *argv[]) {
             int foundAlias = 0;
             int circularAlias = 0;
 
-            if (aCount >= 0){
+            if (aCount >= 0) {
                 foundAlias = 1;
             }
 
@@ -115,17 +118,19 @@ int main(int argc, char const *argv[]) {
             /*
              * Deal with aliases of aliases
              */
-            while (foundAlias == 1){ // >= 0 means it's an aliased command
+            while (foundAlias == 1) { // >= 0 means it's an aliased command
                 foundAlias = 0;
                 char *aliasName = alias[aCount];
 
-                for (int i=0; i<(MAX_ALIAS/2); i++){ // loop through alias array to look for a match
-                    char *compareTo = alias[i*2];
-                    if (strcmp(aliasName, compareTo) == 0){
-                        if (strcmp(originalAlias, alias[i*2+1]) == 0){ // if circular alias detected
+                for (int i = 0; i < (MAX_ALIAS / 2); i++) { // loop through alias array to look for a match
+                    char *compareTo = alias[i * 2];
+                    if (strcmp(aliasName, compareTo) == 0) {
+                        if (strcmp(originalAlias, alias[i * 2 + 1]) == 0) { // if circular alias detected
                             circularAlias = 1;
-                            red(); printf("[Error] "); colourReset();
-                            printf("Circular alias called. Try \"unalias <command>\" to resolve.\n", T_MAX);
+                            red();
+                            printf("[Error] ");
+                            colourReset();
+                            printf("Circular alias called. Try \"unalias <command>\" to resolve.\n");
                         } else { // valid alias
                             aCount = (i * 2) + 1;
                             aliasName = alias[aCount]; // update alias
@@ -169,11 +174,14 @@ int main(int argc, char const *argv[]) {
 
                     /* Check there is something in this index of history */
                     if (strtok(history[rerunIndex], "\n") != NULL) {
-                        printf("%s\n", strtok(history[rerunIndex], "\n")); /* Display command that the user is running */
+                        printf("%s\n",
+                               strtok(history[rerunIndex], "\n")); /* Display command that the user is running */
 
                         /* History[rerunIndex] is empty, display error then prompt user for next input */
                     } else {
-                        red(); printf("[Error] "); colourReset();
+                        red();
+                        printf("[Error] ");
+                        colourReset();
                         printf("Invalid history call. Please use \"history\" to view commands currently saved in shell history\n");
                         continue;
                     }
@@ -201,74 +209,78 @@ int main(int argc, char const *argv[]) {
                 }
 
 
-            /* Check if the command is an alias. isAlias returns the index of the alias, or -1 if no alias found
-             * Override stores the command from alias. If the command is not an alias, it remains null
-             */
-            int aCount = isAlias(command, alias, aIndex);
-            char *override = NULL;
+                /* Check if the command is an alias. isAlias returns the index of the alias, or -1 if no alias found
+                 * Override stores the command from alias. If the command is not an alias, it remains null
+                 */
+                int aCount = isAlias(command, alias, aIndex);
+                char *override = NULL;
 
-            int foundAlias = 0;
-            int circularAlias = 0;
+                int foundAlias = 0;
+                int circularAlias = 0;
 
-            if (aCount >= 0){
-                foundAlias = 1;
-            }
+                if (aCount >= 0) {
+                    foundAlias = 1;
+                }
 
-            char *originalAlias = alias[aCount]; // store original alias to compare to command to prevent circular aliases
+                char *originalAlias = alias[aCount]; // store original alias to compare to command to prevent circular aliases
 
-            /*
-             * Deal with aliases of aliases
-             */
-            while (foundAlias == 1){ // >= 0 means it's an aliased command
-                foundAlias = 0;
-                char *aliasName = alias[aCount];
+                /*
+                 * Deal with aliases of aliases
+                 */
+                while (foundAlias == 1) { // >= 0 means it's an aliased command
+                    foundAlias = 0;
+                    char *aliasName = alias[aCount];
 
-                for (int i=0; i<(MAX_ALIAS/2); i++){ // loop through alias array to look for a match
-                    char *compareTo = alias[i*2];
-                    if (strcmp(aliasName, compareTo) == 0){
-                        if (strcmp(originalAlias, alias[i*2+1]) == 0){
-                            circularAlias = 1;
-                            red(); printf("[Error] "); colourReset();
-                            printf("Circular alias called. Try \"unalias <command>\" to resolve.\n");
-                        } else {
-                            aCount = (i * 2) + 1;
-                            aliasName = alias[aCount]; // update alias
-                            foundAlias = 1;
-                            break;
+                    for (int i = 0; i < (MAX_ALIAS / 2); i++) { // loop through alias array to look for a match
+                        char *compareTo = alias[i * 2];
+                        if (strcmp(aliasName, compareTo) == 0) {
+                            if (strcmp(originalAlias, alias[i * 2 + 1]) == 0) {
+                                circularAlias = 1;
+                                red();
+                                printf("[Error] ");
+                                colourReset();
+                                printf("Circular alias called. Try \"unalias <command>\" to resolve.\n");
+                            } else {
+                                aCount = (i * 2) + 1;
+                                aliasName = alias[aCount]; // update alias
+                                foundAlias = 1;
+                                break;
+                            }
                         }
                     }
+
                 }
 
-            }
+                if (!circularAlias) { // only process command if a circular alias is not detected (either no alias or non-circular)
+                    // swap out alias for command
+                    if (aCount >= 0) { // >= 0 means it's an aliased command
+                        override = malloc(
+                                sizeof(alias[aCount])); // Replace the first token of command with alias[aCount]
+                        strcpy(override, alias[aCount]);
+                    }
 
-            if (!circularAlias) { // only process command if a circular alias is not detected (either no alias or non-circular)
-                // swap out alias for command
-                if (aCount >= 0) { // >= 0 means it's an aliased command
-                    override = malloc(sizeof(alias[aCount])); // Replace the first token of command with alias[aCount]
-                    strcpy(override, alias[aCount]);
+
+                    /* Parse user input - Split up into tokens, also taking into account the override for alias
+                     * Returns the number of tokens entered by the user
+                     */
+                    tIndex = parseInput(command, tIndex, tokens, override);
+
+                    /* Ensure at least one token entered, if not, prompt user for next command */
+                    if (tIndex == 0)
+                        continue;
+
+                    /* Process each of the tokens entered by the user */
+
+                    processCommand(tIndex, tokens, history, &hIndex, alias, &aIndex, tIndex);
                 }
 
-
-                /* Parse user input - Split up into tokens, also taking into account the override for alias
-                 * Returns the number of tokens entered by the user
-                 */
-                tIndex = parseInput(command, tIndex, tokens, override);
-
-                /* Ensure at least one token entered, if not, prompt user for next command */
-                if (tIndex == 0)
-                    continue;
-
-                /* Process each of the tokens entered by the user */
-
-                processCommand(tIndex, tokens, history, &hIndex, alias, &aIndex, tIndex);
+                /* EOF, End program. Also handles Ctrl+D */
+            } else {
+                printf("\n");
+                closeShell(history, hIndex, alias, aIndex);
             }
 
-        /* EOF, End program. Also handles Ctrl+D */
-        } else {
-            printf("\n");
-            closeShell(history, hIndex, alias, aIndex);
         }
-
     }
 }
 
