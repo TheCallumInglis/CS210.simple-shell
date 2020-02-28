@@ -311,7 +311,7 @@ void clearBuffer(char command[]) {
 
         int i = isHistory(command, hIndex);
 
-        if (i-1 == NULL){
+        if (i-1 == NULL){ // @TODO @ngb18130 what is this doing?
 //            int aIndex = isAlias(command, alias, aIndex);
 //            if (aIndex != -1){
 //                command = history[aIndex];
@@ -555,7 +555,7 @@ void clearBuffer(char command[]) {
      originalPATH = getPath();
      originalHOME = getHome();
 
-//     system("clear"); // Clear terminal
+//     system("clear"); // Clear terminal @TODO Need to re-enable this once finished stage
 
      cd(NULL); /* Navigate to users' home directory, NULL specifies home dir */
 
@@ -1059,7 +1059,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
          /* !<no> - Re-run the command at index <no> */
      } else if (strlen(command) > 2){
-         char *c = command[1]; // Take off the first 2 character of command (!)
+         char *c = &command[1]; // Take off the first 2 character of command (!)
          index = 0; /* Index of command to be run */
 
          /* Go through rest of !- command and store all of the numbers */
