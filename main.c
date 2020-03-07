@@ -591,9 +591,13 @@ void clearBuffer(char command[]) {
      originalPATH = getPath();
      originalHOME = getHome();
 
-//     system("clear"); // Clear terminal
+     system("clear"); // Clear terminal
 
      cd(NULL); /* Navigate to users' home directory, NULL specifies home dir */
+
+     displayHome();
+     displayPath();
+     displayCWD();
 
      *hIndex = initialiseHistory(history); // Initialise history array and load history from file (if one exists)
      *aIndex = initialiseAlias(alias); // Initialise alias
@@ -861,7 +865,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
     cd(NULL); /* Navigate home */
 
-    /* Save history to file */
+    /* Save history to file */ // @TODO put in own method
     FILE *historyFP = fopen(".hist_list", "w"); /* Open a new file to write the history to, if the file already exists, its content is erased and it is treated as a new empty file*/
 
     int c = 0; /* Count the number of history items we have saved, such that we know once all have been displayed */
@@ -878,11 +882,10 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
      fclose(historyFP); /* Close file stream */
 
-     blue("[Info] ");
-     printf("History saved to file\n");
+     blue("[Info] "); printf("History saved to file\n");
 
 
-     /*Save aliases to file */
+     /*Save aliases to file */ // @TODO put in own method
      int count = 0; /*Count the number of alias items we have saved, such that we know once all have been displayed */
      FILE *aliasFP = fopen(".alias", "w"); /*Open a new file to write the aliases to, if the file already exists, its content is erased and it is treated as a new empty file*/
 
@@ -900,11 +903,13 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
     fclose(aliasFP); /* Close file stream */
 
 
-     blue("[Info] ");
-    printf("Aliases saved to file\n");
+    blue("[Info] "); printf("Aliases saved to file\n");
 
-     blue("[Info] ");
-    printf("Exiting shell... Goodbye!\n"); /* Closing message */
+    displayCWD();
+    displayPath();
+    displayHome();
+
+    blue("[Info] "); printf("Exiting shell... Goodbye!\n"); /* Closing message */
     exit(0); /* End program */
 }
 
