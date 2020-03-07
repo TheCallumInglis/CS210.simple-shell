@@ -162,6 +162,7 @@ int main(int argc, char const *argv[]) {
                         printf("Invalid history call. Please use \"history\" to view commands currently saved in shell history\n");
                         continue;
                     }
+                tIndex = parseInput(command, tIndex, tokens, override, aIndex, history, hIndex);
 
                     /* Invalid format, an error will have been displayed by isHistory function already.
                      * Prompt user for next input
@@ -282,7 +283,7 @@ void clearBuffer(char command[]) {
  * @return the number of tokens entered by the user
  *          *tokens[] is passed by reference so the array will be updated without having to pass anything back
  */
- int parseInput(char command[], int tIndex, char *tokens[], char *alias) {
+ int parseInput(char command[], int tIndex, char *tokens[], char *alias, int aIndex, char **history, int hIndex) {
 
     // Handle any alias, this will be passed in through alias and we should replace the first token of command with this
     // NOTE: alias may itself need to be tokenised, so we will add alias onto the beginning of command, remove the
@@ -304,6 +305,7 @@ void clearBuffer(char command[]) {
         char *fullCommand = malloc(sizeof(MAX_COMMAND_LENGTH));
 
         strcpy(fullCommand, alias);
+
         for (int j = 0; j < tAliasIndex; ++j) {
             strcat(fullCommand, " ");
             strcat(fullCommand, tokensAlias[j]);
@@ -311,6 +313,20 @@ void clearBuffer(char command[]) {
 
         command = malloc(sizeof(fullCommand));
         strcpy(command, fullCommand);
+
+        int i = isHistory(command, hIndex);
+
+        if (i-1 == NULL){ // @TODO @ngb18130 what is this doing?
+//            int aIndex = isAlias(command, alias, aIndex);
+//            if (aIndex != -1){
+//                command = history[aIndex];
+//            } else {
+                command = history[20];
+//            }
+
+        } else {
+            command = history[i-1];
+        }
 
         // Display the command to be executed to the user
         blue("[Info] ");
@@ -522,7 +538,7 @@ void clearBuffer(char command[]) {
      system("clear"); // Clear terminal
 
      cd(NULL); // Navigate to users' home directory, NULL specifies home dir
-
+     
      displayHome();
      displayPath();
      displayCWD();
