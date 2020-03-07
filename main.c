@@ -82,9 +82,7 @@ int main(int argc, char const *argv[]) {
              * contain the \n at the end, but the input will be of a valid length
              */
             if (command[strlen(command) - 1] != '\n' && strlen(command) > MAX_COMMAND_LENGTH - 2) {
-                red();
-                printf("[Error] ");
-                colourReset();
+                red("[Error] ");
                 printf("Input too long. The maximum command length is %i, please try again.\n\n",
                        MAX_COMMAND_LENGTH - 2);
                 clearBuffer(command); /* Clear the input buffer before we ask for the next input */
@@ -127,9 +125,7 @@ int main(int argc, char const *argv[]) {
                     if (strcmp(aliasName, compareTo) == 0) {
                         if (strcmp(originalAlias, alias[i * 2 + 1]) == 0) { // if circular alias detected
                             circularAlias = 1;
-                            red();
-                            printf("[Error] ");
-                            colourReset();
+                            red("[Error] ");
                             printf("Circular alias called. Try \"unalias <command>\" to resolve.\n");
                         } else { // valid alias
                             aCount = (i * 2) + 1;
@@ -179,9 +175,7 @@ int main(int argc, char const *argv[]) {
 
                         /* History[rerunIndex] is empty, display error then prompt user for next input */
                     } else {
-                        red();
-                        printf("[Error] ");
-                        colourReset();
+                        red("[Error] ");
                         printf("Invalid history call. Please use \"history\" to view commands currently saved in shell history\n");
                         continue;
                     }
@@ -236,9 +230,7 @@ int main(int argc, char const *argv[]) {
                         if (strcmp(aliasName, compareTo) == 0) {
                             if (strcmp(originalAlias, alias[i * 2 + 1]) == 0) {
                                 circularAlias = 1;
-                                red();
-                                printf("[Error] ");
-                                colourReset();
+                                red("[Error] ");
                                 printf("Circular alias called. Try \"unalias <command>\" to resolve.\n");
                             } else {
                                 aCount = (i * 2) + 1;
@@ -294,16 +286,14 @@ int main(int argc, char const *argv[]) {
 void prompt() {
     char cwd[MAX_PATH];
 
-    green();
+
     if (strcmp(getcwd(cwd, MAX_PATH), getHome()) == 0) {
-        printf("~/");
+        green("~/");
     } else {
-        printf("%s", getcwd(cwd, MAX_PATH));
+        green(getcwd(cwd, MAX_PATH));
     }
 
-    blue();
-    printf("%s", PROMPT);
-    colourReset();
+    blue(PROMPT);
 }
 
 /**
@@ -370,7 +360,7 @@ void clearBuffer(char command[]) {
         strcpy(command, fullCommand);
 
         // Display the command to be executed to the user
-        blue();printf("[Info] ");colourReset();
+        blue("[Info] ");
         printf("Executing: %s\n", command);
     }
 
@@ -382,7 +372,7 @@ void clearBuffer(char command[]) {
 
          /* There are now more tokens than we have space for */
          if (tIndex >= T_MAX) {
-             yellow(); printf("[Warning] "); colourReset();
+             yellow("[Warning] ");
              printf("There are more tokens than there is space to store them. Considering the first %i tokens only.\n", T_MAX);
              return tIndex;
          }
@@ -474,31 +464,31 @@ void clearBuffer(char command[]) {
     /* Set environmental PATH variable */
     } else if (strcmp(tokens[0], "setpath") == 0) {
         // Ensure only one argument entered
-        if (n > 2) { red(); printf("[Error] "); colourReset(); printf("\"setpath\" only accepts one argument. Try calling \"setpath <new path>\"\n"); return;}
+        if (n > 2) { red("[Error] ");printf("\"setpath\" only accepts one argument. Try calling \"setpath <new path>\"\n"); return;}
         setPath(tokens[1]);
 
         /* Append a directory to environmental PATH variable */
     } else if (strcmp(tokens[0], "addpath") == 0) {
         // Ensure only one argument entered
-        if (n > 2) {red(); printf("[Error] "); colourReset(); printf("\"addpath\" only accepts one argument. Try calling \"addpath <new path>\"\n"); return;}
+        if (n > 2) {red("[Error] "); printf("\"addpath\" only accepts one argument. Try calling \"addpath <new path>\"\n"); return;}
         addPath(tokens[1]);
 
         /* Display the current stage of environmental PATH variable */
     } else if (strcmp(tokens[0], "getpath") == 0) {
         // Ensure no arguments entered
-        if (n > 1) {red(); printf("[Error] "); colourReset(); printf("\"getpath\" does not accept any arguments. Try calling \"getpath\" by itself\n"); return;}
+        if (n > 1) {red("[Error] "); printf("\"getpath\" does not accept any arguments. Try calling \"getpath\" by itself\n"); return;}
         displayPath();
 
         /* Set the users' home directory */
     } else if (strcmp(tokens[0], "sethome") == 0) {
         // Ensure only one argument entered
-        if (n > 2) {red(); printf("[Error] "); colourReset(); printf("\"sethome\" only accepts one argument. Try calling \"sethome <new home dir>\"\n"); return;}
+        if (n > 2) {red("[Error] "); printf("\"sethome\" only accepts one argument. Try calling \"sethome <new home dir>\"\n"); return;}
         setHome(tokens[1]);
 
         /* Display the current users home directory */
     } else if (strcmp(tokens[0], "gethome") == 0) {
         // Ensure no arguments entered
-        if (n > 1) {red(); printf("[Error] "); colourReset(); printf("\"gethome\" does not accept any arguments. Try calling \"gethome\" by itself\n"); return;}
+        if (n > 1) {red("[Error] "); printf("\"gethome\" does not accept any arguments. Try calling \"gethome\" by itself\n"); return;}
         displayHome();
 
         /* Display the current working directory */
@@ -508,19 +498,19 @@ void clearBuffer(char command[]) {
         /* Change directory */
     } else if (strcmp(tokens[0], "cd") == 0) {
         // Ensure max of 1 argument
-        if (n > 2) {red(); printf("[Error] "); colourReset(); printf("\"cd\" only accepts zero or one arguments. Try calling \"cd\" or \"cd <dir>\"\n"); return;}
+        if (n > 2) {red("[Error] "); printf("\"cd\" only accepts zero or one arguments. Try calling \"cd\" or \"cd <dir>\"\n"); return;}
         cd(tokens[1]);
 
         /* Display history to the user */
     } else if (strcmp(tokens[0], "history") == 0) {
         // Ensure no arguments
-        if (n > 1) {red(); printf("[Error] "); colourReset(); printf("\"history\" does not accept any arguments. Try calling \"history\" by itself\n"); return;}
+        if (n > 1) {red("[Error] "); printf("\"history\" does not accept any arguments. Try calling \"history\" by itself\n"); return;}
         dispHistory(*hIndex, history);
 
         /* Clear all commands from history */
     } else if (strcmp(tokens[0], "clearhistory") == 0) {
         // Ensure no arguments
-        if (n > 1) {red(); printf("[Error] "); colourReset(); printf("\"clearhistory\" does not accept any arguments. Try calling \"clearhistory\" by itself\n"); return;}
+        if (n > 1) {red("[Error] "); printf("\"clearhistory\" does not accept any arguments. Try calling \"clearhistory\" by itself\n"); return;}
         *hIndex = clearHistory(history);
 
         /* Display all aliases' or add a new alias */
@@ -535,13 +525,13 @@ void clearBuffer(char command[]) {
             *aIndex = addAlias(alias, *aIndex, tokens[1], tokens[2], tokens, tIndex, history, hIndex);
 
         } else {
-            red(); printf("[Error] "); colourReset(); printf("\"alias\" accepts zero or two (or more) arguments. Try calling \"alias\" or \"alias <name> <command>\"\n"); return;
+            red("[Error] "); printf("\"alias\" accepts zero or two (or more) arguments. Try calling \"alias\" or \"alias <name> <command>\"\n"); return;
         }
 
         /* Remove an alias */
     } else if (strcmp(tokens[0], "unalias") == 0){
         // Ensure 1 argument
-        if (n != 2) {red(); printf("[Error] "); colourReset(); printf("\"unalias\" requires one argument. Try calling \"unalias <command>\"\n"); return;}
+        if (n != 2) {red("[Error] "); printf("\"unalias\" requires one argument. Try calling \"unalias <command>\"\n"); return;}
         *aIndex = unAlias(alias, *aIndex, tokens[1]);
 
     /* Not a command that we have defined, try to execute it as a system command */
@@ -551,7 +541,7 @@ void clearBuffer(char command[]) {
 
         /* Something has went wrong with the new process */
         if (pid < 0) {
-            red(); printf("[Error] "); colourReset();
+            red("[Error] ");
             printf("Error spawning child process...\n");
 
         /* Child process */
@@ -570,7 +560,7 @@ void clearBuffer(char command[]) {
              * that was encountered.
              */
             if (execvp(tokens[0], tokens) == -1) { /* Execute command, with arguments. Returns -1 on error */
-                red(); printf("[Error] "); colourReset();
+                red("[Error] ");
                 printf("That command was not found: %s\n", tokens[0]);
             }
 
@@ -608,11 +598,9 @@ void clearBuffer(char command[]) {
      *hIndex = initialiseHistory(history); // Initialise history array and load history from file (if one exists)
      *aIndex = initialiseAlias(alias); // Initialise alias
 
-     yellow();
-     printf("=======================\n"
+     yellow("=======================\n"
             "Welcome to Simple Shell\n"
             "=======================\n");
-     colourReset();
  }
 
  /**
@@ -623,20 +611,20 @@ void clearBuffer(char command[]) {
  */
  void setPath(char *newPath) {
      if (newPath == NULL) {
-         red(); printf("[Error] "); colourReset();
+         red("[Error] ");
          printf("You must specify a directory!\n");
          return;
      }
 
      /* Check if path exists on system, can we read from it? */
      if(access(newPath, R_OK) != 0) {
-         red(); printf("[Error] "); colourReset();
+         red("[Error] ");
          printf("Directory \"%s\" doesn't exist, or you do not have read access.\n", newPath);
          return;
      }
 
      setenv("PATH", newPath, 1);
-     blue(); printf("[Info] "); colourReset();
+     blue("[Info] ");
      printf("PATH has been updated to: %s\n", getPath());
  }
 
@@ -651,7 +639,7 @@ void clearBuffer(char command[]) {
  void addPath(char *newPath){
      /* Check a path has been passed in */
      if (newPath == NULL) {
-         red(); printf("[Error] "); colourReset();
+         red("[Error] ");
          printf("You must specify a path\n");
 
          return;
@@ -661,7 +649,7 @@ void clearBuffer(char command[]) {
 
      /* Check if path exists on system, can we read from it? */
      if(access(newPath, R_OK) != 0) {
-         yellow(); printf("[Warning] "); colourReset();
+         yellow("[Warning] ");
          printf("Path \"%s\" doesn't exist, or you do not have read access - Adding anyway.\n", newPath);
      }
 
@@ -690,7 +678,7 @@ void clearBuffer(char command[]) {
 
      /* Perform comparison, returns pointer if newPath found in PATH */
      if(strstr(pathCompare, newPathCompare) != NULL) {
-         yellow(); printf("[Warning] "); colourReset();
+         yellow("[Warning] ");
          printf("%s already exists in PATH\n", newPath);
          return;
      }
@@ -710,7 +698,7 @@ void clearBuffer(char command[]) {
      setenv("PATH", buffer, 1);
 
      /* Display the new PATH */
-     blue(); printf("[Info] "); colourReset();
+     blue("[Info] ");
      printf("Path has been updated to: %s\n",  getPath());
  }
 
@@ -729,7 +717,7 @@ void clearBuffer(char command[]) {
   * Display the current path
   */
  void displayPath() {
-     blue(); printf("[Info] "); colourReset();
+     blue("[Info] ");
      printf("Current path is: %s\n", getPath());
  }
 
@@ -740,21 +728,21 @@ void clearBuffer(char command[]) {
   */
  void setHome(char *dir) {
      if (dir == NULL) {
-         red(); printf("[Error] "); colourReset();
+         red("[Error] ");
          printf("You must specify a directory!\n");
          return;
      }
 
      /* Check if path exists on system, can we read from it? */
      if(access(dir, R_OK) != 0) {
-         red(); printf("[Error] "); colourReset();
+         red("[Error] ");
          printf("Directory \"%s\" doesn't exist, or you do not have read access.\n", dir);
 
          return;
      }
 
      setenv("HOME", dir, 1);
-     blue(); printf("[Info] "); colourReset();
+     blue("[Info] ");
      printf("Home directory has been updated to: %s\n", getHome());
  }
 
@@ -773,7 +761,7 @@ void clearBuffer(char command[]) {
  * Display the users home directory
  */
  void displayHome() {
-     blue(); printf("[Info] "); colourReset();
+     blue("[Info] ");
      printf("Current home directory is: %s\n", getHome());
  }
 
@@ -794,7 +782,7 @@ void clearBuffer(char command[]) {
   * @return Display the current working directory
   */
  void displayCWD() {
-     blue(); printf("[Info] "); colourReset();
+     blue("[Info] ");
      printf("Current working directory is: %s\n", printCwd());
  }
 
@@ -847,7 +835,7 @@ void clearBuffer(char command[]) {
          /* Try to open the path passed in by the user */
          if (opendir(filepath) == NULL) { /* Failed to open, display error from errno and return */
              perror(filepath);
-             red(); printf("[Error] "); colourReset();
+             red("[Error] ");
              printf("Please check %s exists and you have access\n", filepath);
              return;
          }
@@ -890,7 +878,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
      fclose(historyFP); /* Close file stream */
 
-     blue(); printf("[Info] "); colourReset();
+     blue("[Info] ");
      printf("History saved to file\n");
 
 
@@ -912,10 +900,10 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
     fclose(aliasFP); /* Close file stream */
 
 
-    blue(); printf("[Info] "); colourReset();
+     blue("[Info] ");
     printf("Aliases saved to file\n");
 
-    blue(); printf("[Info] "); colourReset();
+     blue("[Info] ");
     printf("Exiting shell... Goodbye!\n"); /* Closing message */
     exit(0); /* End program */
 }
@@ -968,7 +956,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
          }
          fclose(fp);
 
-         blue(); printf("[Info] "); colourReset();
+         blue("[Info] ");
          printf("History loaded from file\n");
      }
 
@@ -989,7 +977,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
          history[i] = malloc(MAX_COMMAND_LENGTH * sizeof(char));
      }
 
-     blue(); printf("[Info] "); colourReset();
+     blue("[Info] ");
      printf("Command History Cleared\n");
 
      numCommands = 0; // Commands displayed since shell startup
@@ -1056,7 +1044,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
          /* There is no history so we can't actually display anything! Give user an error message */
          if (numCommands == 0) {
-             red(); printf("[Error] "); colourReset();
+             red("[Error] ");
              printf("That history invocation was invalid: %s"
                     "\tYou must build up a history before you can recall previous commands.\n", command);
              return -2;
@@ -1080,7 +1068,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
          for (int i=0;i<strlen(c); i++) {
              if (!isdigit(c[i])) {
-                 red(); printf("[Error] "); colourReset();
+                 red("[Error] ");
                  printf("Command was not found: %s"
                         "\tIt looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
                  return -2;
@@ -1091,7 +1079,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
          /* Out of range */
          if (minus == 0 || minus > 20 || minus > numCommands) {
-             red(); printf("[Error] "); colourReset();
+             red("[Error] ");
              printf("That history invocation was invalid: %s", command);
              if (minCommand > numCommands) { printf("\tYou must build up a history before you can recall previous commands.\n"); }
              else { printf("\tPlease enter a number between 1 and 20\n"); }
@@ -1117,7 +1105,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
                  index += strtol(c, &c, 10); /* Add on the most recent number found */
 
              } else {
-                 red(); printf("[Error] "); colourReset();
+                 red("[Error] ");
                  printf("That command was not found: %s"
                         "\tIt looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
 
@@ -1129,7 +1117,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
          /* Index out of range, either too small or too large. Display appropriate message */
          if (index < minCommand || index > numCommands) {
-             red(); printf("[Error] "); colourReset();
+             red("[Error] ");
              printf("That history invocation was invalid: %s", command);
              if (minCommand > numCommands) { printf("\tYou must build up a history before you can recall previous commands.\n"); }
              else { printf("\tPlease enter a number between %i and %d\n", minCommand, numCommands); }
@@ -1143,7 +1131,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
 
      } else { /* Invalid */
-         red(); printf("[Error] "); colourReset();
+         red("[Error] ");
          printf("That command was not found: %s"
                 "\tPerhaps you meant to pass in a history number? e.g. !<no>\n", command);
          return -2;
@@ -1161,7 +1149,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
  */
  void dispHistory(int hIndex, char **history) {
 
-     blue(); printf(" = Command History Begin =\n"); colourReset();
+     blue(" = Command History Begin =\n");
 
      int start = hIndex; /* hIndex points to the next element in the array */
      int c = 1; /* Count the number of tokens that we have displayed */
@@ -1189,7 +1177,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
          c++; // Increment number of tokens displayed
      }
 
-     blue(); printf(" = Command History End =\n"); colourReset();
+     blue(" = Command History End =\n");
  }
 
 
@@ -1224,13 +1212,13 @@ int initialiseAlias(char** alias) {
 
                 aIndex += 2; // Increment file index, checking we haven't looped past MAX_ALIAS
             } else {
-                yellow(); printf("[Warning] "); colourReset();
+                yellow("[Warning] ");
                 printf("Alias file corrupted. File too large. Loaded first %i aliases only\n", MAX_ALIAS/2);
             }
         }
         fclose(fp);
 
-        blue(); printf("[Info] "); colourReset();
+        blue("[Info] ");
         printf("Aliases loaded from file\n");
     }
 
@@ -1255,7 +1243,7 @@ int initialiseAlias(char** alias) {
  */
 int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[], int tIndex, char **history, int *hIndex){
     if (aIndex >= MAX_ALIAS) {
-        red(); printf("[Error] "); colourReset(); printf("You have reached the maximum number of tokens that can be stored.\n"
+        red("[Error] "); printf("You have reached the maximum number of tokens that can be stored.\n"
                                                           "\tPlease run \"unalias <command>\" to free up space.\n");
         return aIndex;
     }
@@ -1271,7 +1259,7 @@ int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[]
              histIndex -= 1;
              strcpy(copy, history[histIndex]);
         } else if (histIndex == -2) {
-             yellow();printf("[Warning] "); colourReset();
+             yellow("[Warning] ");
              printf("\"%s\" is not a valid history invocation, adding anyway.\n", copy);
 
          }
@@ -1287,7 +1275,7 @@ int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[]
      }
 
      if (strcmp(name, command) == 0) {
-         red(); printf("[Error] "); colourReset(); printf("You can not alias a command as itself. Please try again.\n");
+         red("[Error] "); printf("You can not alias a command as itself. Please try again.\n");
          return aIndex;
      }
 
@@ -1295,15 +1283,15 @@ int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[]
      for(int i = 0; i < 20; i+=2){
         if(strcmp(alias[i], name) == 0){
             if (strcmp(alias[i+1], command) == 0) {
-                blue();printf("[Info] "); colourReset();
+                blue("[Info] ");
                 printf("You already have an alias with this name and command. Nothing to change.\n");
                 return aIndex;
             }
 
-            yellow();printf("[Warning] "); colourReset();
+            yellow("[Warning] ");
             printf("\"%s\" is already an alias for the command \"%s\"\n", name, alias[i+1]);
 
-            blue();printf("[Info] "); colourReset();
+            blue("[Info] ");
             printf("Overriding the alias \"%s\" to be the new command \"%s\"\n", name, command);
 
             strcpy(alias[i+1], command);
@@ -1314,7 +1302,7 @@ int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[]
     // Alias doesn't already exists
     strcpy(alias[aIndex], name);
     strcpy(alias[aIndex+1], command);
-    blue(); printf("[Info] ");colourReset();printf("Added \"%s\" under the alias \"%s\"\n", command, name);
+     blue("[Info] "); printf("Added \"%s\" under the alias \"%s\"\n", command, name);
 
     return aIndex + 2; // Increment the index for the next alias
 }
@@ -1326,7 +1314,7 @@ int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[]
  */
 void dispAlias(char **alias, int aIndex) {
     if (aIndex > 0) {
-        blue(); printf(" = Alias Begin =\n"); colourReset();
+        blue(" = Alias Begin =\n");
 
         int start = aIndex;
         int c = 0; // Number of alias' displayed
@@ -1339,9 +1327,9 @@ void dispAlias(char **alias, int aIndex) {
 
             c += 2; // Increment the index we are looking at by 2
         }
-        blue(); printf(" = Alias End =\n"); colourReset();
+        blue(" = Alias End =\n");
     } else {
-        blue(); printf("[Info] "); colourReset(); printf("There are currently no aliased commands. Add an alias with \"alias <name> <command>\"\n");
+        blue("[Info] "); printf("There are currently no aliased commands. Add an alias with \"alias <name> <command>\"\n");
     }
 }
 
@@ -1359,7 +1347,7 @@ void dispAlias(char **alias, int aIndex) {
 
     for(int i = 0; i < 20; i+=2) {
         if (strcmp(command, alias[i]) == 0) {
-            blue(); printf("[Info] "); colourReset(); printf("Removing alias %s for %s\n", alias[i], alias[i+1]);
+            blue("[Info] "); printf("Removing alias %s for %s\n", alias[i], alias[i+1]);
 
             // Shift all future elements in alias array forward two places
             for (int j = i+2; j < aIndex; ++j) {
@@ -1375,7 +1363,7 @@ void dispAlias(char **alias, int aIndex) {
         }
     }
 
-     yellow(); printf("[Warning] "); colourReset(); printf("Could not find an alias \"%s\", therefore it could not be removed!\n", command);
+     yellow("[Warning] "); printf("Could not find an alias \"%s\", therefore it could not be removed!\n", command);
     return aIndex;
  }
 
