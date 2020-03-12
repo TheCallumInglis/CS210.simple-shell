@@ -1013,11 +1013,10 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
              if (isdigit(*c)) {
                  index = index * 10; /* Move all digits left 1 place, i.e. make 1 into 10 */
                  index += strtol(c, &c, 10); /* Add on the most recent number found */
-
              } else {
                  red(); printf("[Error] "); colourReset();
                  printf("That command was not found: %s"
-                        "\tIt looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
+                        "\tIt looks as though you've tried to enter an invalid number, or add a parameter, when invoking a command from history\n", command);
 
                  return -2;
              }
