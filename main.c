@@ -769,6 +769,8 @@ void clearBuffer(char command[]) {
  * @param hIndex Index of the next command in history
  */
 void closeShell(char **history, int hIndex, char **alias, int aIndex){
+
+    printf("Path reset to: %s\n", originalPATH);
     setenv("PATH", originalPATH, 1); /* Restore the original PATH */
     setenv("HOME", originalHOME, 1); /* Restore the original HOME */
     cd(NULL); /* Navigate home */
