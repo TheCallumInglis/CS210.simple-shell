@@ -1,6 +1,7 @@
  /*
     CS210 - Semester 2 - Simple Shell
     Authors: Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler
+    Group 20
 
     Assumptions:
         - Each command (line) is at most 512 characters long (As per the spec)
