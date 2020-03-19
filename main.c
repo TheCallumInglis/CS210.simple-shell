@@ -1,6 +1,7 @@
  /*
     CS210 - Semester 2 - Simple Shell
     Authors: Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler
+    Group 20
 
     Assumptions:
         - Each command (line) is at most 512 characters long (As per the spec)
@@ -602,6 +603,10 @@ void clearBuffer(char command[]) {
  * @param aIndex Index of the next aliased command
  */
 void closeShell(char **history, int hIndex, char **alias, int aIndex){
+    displayPath();
+    blue("[Info] ");
+    printf("Path reset to: %s\n", originalPATH);
+
     setenv("PATH", originalPATH, 1); // Restore the original PATH
     setenv("HOME", originalHOME, 1); // Restore the original HOME
     cd(NULL); // Navigate home
@@ -645,7 +650,6 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
 
     displayCWD();
-    displayPath();
     displayHome();
 
     blue("[Info] "); printf("Exiting shell... Goodbye!\n"); // Closing message
@@ -826,7 +830,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
              red("[Error] ");
              printf("That history invocation was invalid: %s", command);
              if (minCommand > numCommands) { printf("\tYou must build up a history before you can recall previous commands.\n"); }
-             else { printf("\tPlease enter a number between 1 and 20\n"); }
+             else { printf("\tPlease enter a history index which is in range.\n"); }
              return -2;
          }
 
@@ -851,7 +855,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
              } else {
                  red("[Error] ");
                  printf("That command was not found: %s"
-                        "\tIt looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
+                        "\tIt looks as though you've tried to enter an invalid number, or add a parameter, when invoking a command from history\n", command);
 
                  return -2;
              }
