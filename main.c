@@ -1,7 +1,6 @@
  /*
     CS210 - Semester 2 - Simple Shell
     Authors: Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler
-    Group 20
 
     Assumptions:
         - Each command (line) is at most 512 characters long (As per the spec)
@@ -603,11 +602,9 @@ void clearBuffer(char command[]) {
  * @param aIndex Index of the next aliased command
  */
 void closeShell(char **history, int hIndex, char **alias, int aIndex){
-
-    printf("Path reset to: %s\n", originalPATH);
-    setenv("PATH", originalPATH, 1); /* Restore the original PATH */
-    setenv("HOME", originalHOME, 1); /* Restore the original HOME */
-    cd(NULL); /* Navigate home */
+    setenv("PATH", originalPATH, 1); // Restore the original PATH
+    setenv("HOME", originalHOME, 1); // Restore the original HOME
+    cd(NULL); // Navigate home
 
     /* Save history to file */
     FILE *historyFP = fopen(".hist_list", "w"); /* Open a new file to write the history to, if the file already exists, its content is erased and it is treated as a new empty file*/
@@ -829,7 +826,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
              red("[Error] ");
              printf("That history invocation was invalid: %s", command);
              if (minCommand > numCommands) { printf("\tYou must build up a history before you can recall previous commands.\n"); }
-             else { printf("\tPlease enter a history index which is in range.\n"); }
+             else { printf("\tPlease enter a number between 1 and 20\n"); }
              return -2;
          }
 
@@ -850,10 +847,11 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
              if (isdigit(*c)) {
                  index = index * 10; /* Move all digits left 1 place, i.e. make 1 into 10 */
                  index += strtol(c, &c, 10); /* Add on the most recent number found */
+
              } else {
                  red("[Error] ");
                  printf("That command was not found: %s"
-                        "\tIt looks as though you've tried to enter an invalid number, or add a parameter, when invoking a command from history\n", command);
+                        "\tIt looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
 
                  return -2;
              }
