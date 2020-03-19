@@ -948,11 +948,6 @@ int initialiseAlias(char** alias) {
  * @param hIndex index of history array
  */
 int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[], int tIndex, char **history, int *hIndex){
-    if (aIndex >= MAX_ALIAS) {
-        red("[Error] "); printf("You have reached the maximum number of tokens that can be stored.\n"
-                                                          "\tPlease run \"unalias <command>\" to free up space.\n");
-        return aIndex;
-    }
 
      // Concatenate the command we are storing with it's arguments (tokens[3:])
      char copy[MAX_COMMAND_LENGTH];
@@ -1004,6 +999,12 @@ int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[]
             return aIndex;
         }
     }
+
+     if (aIndex >= MAX_ALIAS) {
+         red("[Error] "); printf("You have reached the maximum number of tokens that can be stored.\n"
+                                 "\tPlease run \"unalias <command>\" to free up space.\n");
+         return aIndex;
+     }
 
     // Alias doesn't already exists
     strcpy(alias[aIndex], name);
