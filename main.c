@@ -887,7 +887,7 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
              red("[Error] ");
              printf("That history invocation was invalid: %s", command);
              if (minCommand > numCommands) { printf("\tYou must build up a history before you can recall previous commands.\n"); }
-             else { printf("\tPlease enter a number between %i and %d\n", minCommand, numCommands); }
+             else { printf("\t!%i is out of range! Please enter a valid number.", index); }
 
              return -2;
 
