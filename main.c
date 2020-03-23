@@ -233,6 +233,10 @@ int main(int argc, char const *argv[]) {
                     }
 
 
+//                    if (override[0] == '!'){
+//                        printf("history\n");
+//                    }
+
                     // Parse user input - Split up into tokens, also taking into account the override for alias
                     // Returns the number of tokens entered by the user
                     tIndex = parseInput(command, tIndex, tokens, override);
@@ -245,12 +249,12 @@ int main(int argc, char const *argv[]) {
                     processCommand(tIndex, tokens, history, &hIndex, alias, &aIndex, tIndex);
                 }
 
-            // EOF, End program. Also handles Ctrl+D
-            } else {
-                printf("\n");
-                closeShell(history, hIndex, alias, aIndex);
-            }
 
+            }
+            // EOF, End program. Also handles Ctrl+D
+        } else {
+            printf("\n");
+            closeShell(history, hIndex, alias, aIndex);
         }
     }
 }
@@ -810,13 +814,12 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
      } else if (command[1] == '-') {
 
          char *c = malloc(sizeof(command[2]));
-
          strcpy(c, command);
 
          c += 2;
 
-         for (int i=0;i<strlen(c); i++) {
-             if (!isdigit(c[i])) {
+         for (int i=0;i<strlen(c)-1; i++) {
+             if (c[i] == '1' || c[i] == '2' || c[i] == '3' || c[i] == '4' || c[i] == '5' || c[i] == '6' || c[i] == '7' || c[i] == '8' || c[i] == '9' || c[i] == '0') { } else {
                  red("[Error] ");
                  printf("Command was not found: %s"
                         "\tIt looks as though you've tried to enter an invalid number when invoking a command from history\n", command);
