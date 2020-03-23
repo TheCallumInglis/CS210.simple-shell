@@ -115,6 +115,11 @@ int main(int argc, char const *argv[]) {
                         } else { // valid alias
                             aCount = (i * 2) + 1;
                             aliasName = alias[aCount]; // update alias
+                            int validHist = isHistory(aliasName, hIndex);
+                            if (validHist >= 0){
+                                aliasName = history[validHist];
+                                strcpy(command, aliasName);
+                            }
                             foundAlias = 1;
                             break;
                         }
