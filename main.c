@@ -784,7 +784,8 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
 
      /* Calculate the index of the first command available in history */
-     int minCommand = numCommands - MAX_HISTORY + 2;
+//     int minCommand = numCommands - MAX_HISTORY + 2;
+        int minCommand = 1;
      if (minCommand < 1) { minCommand = 1; }
 
      /*  !! - Re-run last command */
@@ -863,20 +864,35 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
              c++; /* Move onto next character */
          }
 
+         int adjustedIndex;
+         int temp = numCommands;
+         if(numCommands < 21)
+            adjustedIndex = index;
+         else {
+             numCommands = 21;
+             int extra = temp % 10;
+             int extra2 = temp / 10;
+             if(temp > 29)
+                 adjustedIndex = numCommands - (numCommands - index) + extra + (extra2*10);
+             else
+                adjustedIndex = numCommands - (numCommands - index) + extra;
+         }
+         numCommands = temp;
+
          /* Index out of range, either too small or too large. Display appropriate message */
          if (index < minCommand || index > numCommands) {
              red("[Error] ");
              printf("That history invocation was invalid: %s", command);
              if (minCommand > numCommands) { printf("\tYou must build up a history before you can recall previous commands.\n"); }
              else { printf("\tPlease enter a number between %i and %d\n", minCommand, numCommands); }
+
              return -2;
 
          } else {
-             while (index > 20) { index -= 20; } // Adjust input to be in range of array
-             return index;
+             while (adjustedIndex > 20) { adjustedIndex -= 20; } // Adjust input to be in range of array
+
+             return adjustedIndex;
          }
-
-
 
      } else { /* Invalid */
          red("[Error] ");

@@ -59,12 +59,13 @@ void dispHistory(int hIndex, char **history) {
         if (strtok(history[start], "\n") != NULL) { // If there is a command, then display it
 
             // Calculate the index of the current command being displayed, checking it's not negative
-            if (numCommands + 1 - MAX_HISTORY + c < 0) { display = c; }
-            else { display = numCommands + 1 - MAX_HISTORY + c; }
+            if (numCommands + 1 - MAX_HISTORY + c < 0) { display = c; }     //Less than 20 commands in history
+            else {display = numCommands + 1 - MAX_HISTORY + c; }   //More than 20 commands in history
 
             // Calculate the index of the current command relative to the array holding the history
             // If > 20, then keep removing 20 until we have a valid index
             calcIndex = display;
+            display = c;
             while (calcIndex > 20) { calcIndex -= 20; }
 
             // Display command index (Since startup), followed by the command from the array
