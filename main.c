@@ -343,9 +343,7 @@ void clearBuffer(char command[]) {
         strcpy(fullCommand, alias);
         for (int j = 0; j < tAliasIndex; ++j) {
             strcat(fullCommand, " ");
-            if (tokensAlias[j] != '\n') {
-                strcat(fullCommand, tokensAlias[j]);
-            }
+            strcat(fullCommand, tokensAlias[j]);
         }
 
         command = malloc(sizeof(fullCommand));
