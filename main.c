@@ -203,7 +203,6 @@ int main(int argc, char const *argv[]) {
                      * Increment hIndex to where the next command should be stored in history[] array
                      */
                 } else if (rerunIndex == -1 && override != NULL) {
-                    numCommands++; // Increment number of commands run since startup
                 } else {
                     /* Command empty, prompt user for next command */
                     if (strtok(command, "\n") == NULL)
