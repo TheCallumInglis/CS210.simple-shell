@@ -135,6 +135,8 @@ int main(int argc, char const *argv[]) {
                     strcpy(override, alias[aCount]);
                 }
 
+                printf("COMMAND: %s, OVERRIDE %s\n", command, override);
+
                 /* Check if this is a history invocation
                 * If the input begins with !<no>, !! or !-<no> then the user is trying to execute a command from their
                 * history
@@ -851,16 +853,18 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
 
 
          /* !<no> - Re-run the command at index <no> */
-     } else if (strlen(command) > 2 && command[1] != '-'){
+     } else if (strlen(command) >= 2 && command[1] != '-'){
          char *c = &command[1]; // Take off the first 2 character of command (!)
          index = 0; /* Index of command to be run */
 
          /* Go through rest of !- command and store all of the numbers */
          while (*c) {
-             if (isdigit(*c)) {
-                 index = index * 10; /* Move all digits left 1 place, i.e. make 1 into 10 */
-                 index += strtol(c, &c, 10); /* Add on the most recent number found */
+             char currentChar = *c;
+             if (*c == '\n') {
 
+             } else if (isdigit(*c)) {
+                 index = index * 10; /* Move all digits left 1 place, i.e. make 1 into 10 */
+                 index += ((int) currentChar)-48; /* Add on the most recent number found (ASCII 48 = 0) */
              } else {
                  red("[Error] ");
                  printf("That command was not found: %s"
@@ -893,12 +897,10 @@ void closeShell(char **history, int hIndex, char **alias, int aIndex){
              printf("That history invocation was invalid: %s", command);
              if (minCommand > numCommands) { printf("\tYou must build up a history before you can recall previous commands.\n"); }
              else { printf("\t!%i is out of range! Please enter a valid number.\n", index); }
-
              return -2;
 
          } else {
              while (adjustedIndex > 20) { adjustedIndex -= 20; } // Adjust input to be in range of array
-
              return adjustedIndex;
          }
 
@@ -982,11 +984,9 @@ int addAlias(char **alias, int aIndex, char *name, char *command, char *tokens[]
          int histIndex = isHistory(copy, *hIndex);
          if (histIndex >= 0) {
              histIndex -= 1;
-             strcpy(copy, history[histIndex]);
         } else if (histIndex == -2) {
              yellow("[Warning] ");
              printf("\"%s\" is not a valid history invocation, adding anyway.\n", copy);
-
          }
      }
 
