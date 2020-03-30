@@ -72,8 +72,12 @@ int main(int argc, char const *argv[]) {
         // Read user input
         if (fgets(command, MAX_COMMAND_LENGTH, stdin) != NULL) {
 
+            if (command[0] == '\n'){
+                continue;
+            }
+
             // Ensure the command entered does not exceed the maximum character length, as defined in MAX_COMMAND_LENGTH
-            if (command[strlen(command) - 1] != '\n' && strlen(command) > MAX_COMMAND_LENGTH - 2) {
+            else if (command[strlen(command) - 1] != '\n' && strlen(command) > MAX_COMMAND_LENGTH - 2) {
                 // Display error, clear input buffer and prompt for next input
                 red("[Error] ");
                 printf("Input too long. The maximum command length is %i, please try again.\n\n", MAX_COMMAND_LENGTH - 2);
@@ -199,6 +203,7 @@ int main(int argc, char const *argv[]) {
                      * Increment hIndex to where the next command should be stored in history[] array
                      */
                 } else if (rerunIndex == -1 && override != NULL) {
+                    numCommands++; // Increment number of commands run since startup
                 } else {
                     /* Command empty, prompt user for next command */
                     if (strtok(command, "\n") == NULL)
