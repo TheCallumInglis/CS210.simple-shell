@@ -1,6 +1,6 @@
  /*
     CS210 - Semester 2 - Simple Shell
-    Authors: Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler
+    Authors: Shaun Greer, Callum Inglis, Mhairi McGill, Niall Mcguire, Douglas Wheeler
     Group 20
 
     Assumptions:
