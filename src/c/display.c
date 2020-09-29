@@ -53,26 +53,32 @@ void dispHistory(int hIndex, char **history) {
     int c = 1; // Count the number of tokens that we have displayed
     int display; // Index of the command to be displayed, relative to the number of commands since shell startup
     int calcIndex = 0; // Index of the command to be displayed, relative to the array holding the history
+    int dispIndex = 1;
 
     // Stop when we have displayed the max number of items that could be in history
-    while (c < MAX_HISTORY) {
+    while ((c < MAX_HISTORY)) {
         if (strtok(history[start], "\n") != NULL) { // If there is a command, then display it
 
             // Calculate the index of the current command being displayed, checking it's not negative
-            if (numCommands + 1 - MAX_HISTORY + c < 0) { display = c; }
-            else { display = numCommands + 1 - MAX_HISTORY + c; }
+            if (numCommands + 1 - MAX_HISTORY + c < 0) { display = c; }     //Less than 20 commands in history
+            else {display = numCommands + 1 - MAX_HISTORY + c; }   //More than 20 commands in history
 
             // Calculate the index of the current command relative to the array holding the history
             // If > 20, then keep removing 20 until we have a valid index
             calcIndex = display;
+            display = c;
             while (calcIndex > 20) { calcIndex -= 20; }
 
             // Display command index (Since startup), followed by the command from the array
-            printf(" %i\t%s\n", display, strtok(history[calcIndex], "\n"));
+            printf(" %i\t%s\n", dispIndex, strtok(history[calcIndex], "\n"));
+
+            dispIndex++;
+
         }
 
-        start = incrementHIndex(start); // Increment the index we are now looking at
         c++; // Increment number of tokens displayed
+        start = incrementHIndex(start); // Increment the index we are now looking at
+
     }
 
     blue(" = Command History End =\n");

@@ -1,7 +1,7 @@
 #Simple Shell: Changelog
 CS210 2019/20 Semester 2
 
-By Shaun Greer, Callum Inglis, Mhari McGill, Niall Mcguire, Douglas Wheeler  
+By Shaun Greer, Callum Inglis, Mhairi McGill, Niall Mcguire, Douglas Wheeler  
 
 ##Progress
 Stage 1 Complete  
