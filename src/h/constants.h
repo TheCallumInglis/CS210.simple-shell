@@ -19,7 +19,7 @@ char *WELCOME =
 "\n+                                                                                                    +";
 
 char *CREDITS =
-"\n+            By Shaun Greer, Callum Inglis, Mhairi McGill, Niall Mcguire, Douglas Wheeler            +"
+"\n+           By Shaun Greer, Callum Inglis, Mhairi McGill, Niall Mcguire, Douglas Wheeler             +"
 "\n+                                                                                                    +"
 "\n";
 
